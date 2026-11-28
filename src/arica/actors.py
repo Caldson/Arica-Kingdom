@@ -378,11 +378,15 @@ class NPCManager:
         # spawn
         if target is None:
             target = 8 if radius < 60 else (22 if radius < 150 else 46)
-        while len(self.peds) < target:
+        tries = 0
+        while len(self.peds) < target and tries < target * 6:
+            tries += 1
             ang = random.uniform(0, math.tau)
             dist = random.uniform(8, min(radius, 90))
             x = player.pos[0] + math.cos(ang) * dist
             z = player.pos[2] + math.sin(ang) * dist
+            if W.road_at(x / W.S, z / W.S, margin=45.0) is None:
+                continue
             self.peds.append(Pedestrian(x, z))
         # despawn
         keep = []

@@ -1,0 +1,17 @@
+﻿import pathlib
+p = pathlib.Path("src/arica/config.py")
+s = p.read_text(encoding="utf-8")
+s = s.replace('"fog_density": 0.030,', '"fog_density": 0.013,')
+p.write_text(s, encoding="utf-8")
+p = pathlib.Path("src/arica/app.py")
+s = p.read_text(encoding="utf-8")
+s = s.replace('''        self._cap_fps(frametime)''','''        self._cap_fps(frametime)
+        if CLI.get("debug_fps") and self.frames in (20, 21, 22, 23, 24, 25):
+            print("FPSDBG cap", self.fps_cap, "ft", round(frametime, 4), "real", round(real_dt, 4), "fps", round(self.fps, 1))''')
+p.write_text(s, encoding="utf-8")
+p = pathlib.Path("src/main.py")
+s = p.read_text(encoding="utf-8")
+s = s.replace('    parser.add_argument("--no-hud", action="store_true")', '    parser.add_argument("--no-hud", action="store_true")\n    parser.add_argument("--debug-fps", action="store_true")')
+s = s.replace('    app.CLI["no_hud"] = args.no_hud', '    app.CLI["no_hud"] = args.no_hud\n    app.CLI["debug_fps"] = args.debug_fps')
+p.write_text(s, encoding="utf-8")
+print("ok")

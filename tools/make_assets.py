@@ -57,7 +57,7 @@ def make_cover():
     f = font(108)
     d.text((168, 92), title, font=f, fill=(255, 250, 240, 255))
     f2 = font(44)
-    d.text((172, 226), "OPEN WORLD  ·  SURVIVAL  ·  0.1.0v", font=font(26), fill=(150, 190, 220, 220))
+    d.text((172, 226), "OPEN WORLD  ·  SURVIVAL  ·  0.2.0v", font=font(26), fill=(150, 190, 220, 220))
     d.text((172, 272), "自由 3D 第三人称 · 城市生存", font=f2, fill=(255, 214, 150, 255))
     d.text((172, 336), "伊吾市术枯区 · 154 平方公里开放城市", font=font(30), fill=(215, 222, 232, 235))
     # feature chips
@@ -70,7 +70,7 @@ def make_cover():
         d.text((x + 17, 410), c, font=font(24), fill=(235, 240, 248, 255))
         x += tw + 50
     # bottom info
-    d.text((172, 830), "版本 0.1.0v", font=font(28), fill=(255, 230, 180, 240))
+    d.text((172, 830), "版本 0.2.0v", font=font(28), fill=(255, 230, 180, 240))
     d.text((172, 872), "Windows · 独立显卡推荐 · 750.00 VTX", font=font(26), fill=(190, 200, 214, 235))
     # logo badge bottom right
     logo = make_icon(300)

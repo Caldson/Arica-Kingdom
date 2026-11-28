@@ -67,7 +67,7 @@ class Screens:
         w, h = ui.w, ui.h
         self.rects = []
         ui.rect(0, 0, w, h, (0.01, 0.02, 0.04, 0.55))
-        pw, ph = 620, 520
+        pw, ph = 620, 600
         px, py = w / 2 - pw / 2, h / 2 - ph / 2
         ui.panel(px, py, pw, ph, (0.035, 0.045, 0.065, 0.96), 16)
         ui.rect(px, py, pw, 3, (0.35, 0.62, 0.95, 0.9), 1)
@@ -76,8 +76,8 @@ class Screens:
             ui.text(f"$ {app.player.money:,.2f}", px + pw - 30, py + 30, 16, (0.55, 0.95, 0.65, 1.0),
                     align="right", shadow=False)
         list_top = py + 76
-        row_h = 44
-        max_rows = 8
+        row_h = 42
+        max_rows = 9
         start = 0
         if len(s.items) > max_rows:
             start = max(0, min(s.sel - max_rows // 2, len(s.items) - max_rows))
@@ -125,7 +125,7 @@ def title_screen(app):
         {"label": "退出游戏", "action": "quit"},
     ]
     return Screen("title", "Arica Kingdom", items, footer="↑↓ 选择   Enter 确认",
-                  detail="版本 0.1.0v · 伊吾市术枯区 · 154 平方公里开放城市")
+                  detail=f"版本 {config.GAME_VERSION} · 伊吾市术枯区 · 154 平方公里开放城市")
 
 
 def pause_screen(app):
@@ -205,11 +205,31 @@ def ticket_screen(app):
         {"label": "查看1号线线路图", "action": "metro_map"},
         {"label": "离开", "action": "close"},
     ]
-    return Screen("ticket", "自动售票机", items, footer="↑↓ 选择   Enter 确认   Esc 返回",
+    return Screen("ticket", "1号线 · 自动售票机", items, footer="↑↓ 选择   Enter 确认   Esc 返回",
                   detail="1号线：三奇站 — 伊甸路站 — 五区站（暂缓开通）— 北海道站（暂缓开通）— 雨特萨大学站（暂缓开通）")
 
 
+def recycle_screen(app):
+    n = app.inventory.bottle_count()
+    total = n * config.BOTTLE_SELL_PRICE
+    items = [
+        {"label": f"出售全部空瓶子 ×{n}",
+         "sub": f"{config.BOTTLE_SELL_PRICE:.2f} $/个 · 共 ${total:.2f}",
+         "price": f"${total:.2f}" if n else "",
+         "action": "sell_bottles", "disabled": n <= 0},
+        {"label": "离开", "action": "close"},
+    ]
+    return Screen("recycle", "废品回收站", items, footer="↑↓ 选择   Enter 出售   Esc 离开",
+                  detail="大街上 60% 的刷新点会出空瓶子；捡起来拿来这里卖，每个 $1.00。")
+
+
 def map_screen(app):
+    rows = []
+    for n in sorted(W.ALL_LINES):
+        sts = [st.name for st in W.ALL_LINES[n]["stations"] if st.open]
+        unlocked = (n == 1) or (getattr(app, "_line_unlocked", lambda x: False)(n))
+        tag = "" if unlocked else "（DLC 未购买）"
+        rows.append(f"{n}号线{tag}：" + " → ".join(sts))
     items = [{"label": "返回", "action": "close"}]
-    return Screen("map", "1号线 · 三奇—伊甸路", items, footer="Enter / Esc 返回",
-                  detail="首班 6:00 · 末班 22:00 · 票价 $1\n三奇站 → 伊甸路站 约 3 分钟\n五区站 / 北海道站 / 雨特萨大学站：施工中，暂缓开通")
+    return Screen("map", "地铁线路图", items, footer="Enter / Esc 返回",
+                  detail="\n".join(rows) + "\n\n票价 $1 · 6:00–22:00 · 2–6 号线需购买 DLC")

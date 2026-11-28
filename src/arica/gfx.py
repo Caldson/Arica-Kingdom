@@ -673,18 +673,23 @@ in vec2 in_pos;
 in vec4 i_rect;
 in vec4 i_color;
 in vec2 i_rad;
+in float i_rot;
 out vec2 v_uv;
 out vec4 v_color;
 out vec2 v_rad;
 out vec2 v_size;
 uniform vec2 u_res;
+uniform vec2 u_off;
 void main() {
     vec2 p = in_pos * 0.5 + 0.5;
     v_uv = p;
     v_color = i_color;
     v_rad = i_rad;
     v_size = i_rect.zw;
-    vec2 screen = i_rect.xy + p * i_rect.zw;
+    vec2 local = p * i_rect.zw - i_rect.zw * 0.5;
+    float ca = cos(i_rot), sa = sin(i_rot);
+    local = vec2(local.x * ca - local.y * sa, local.x * sa + local.y * ca);
+    vec2 screen = i_rect.xy + i_rect.zw * 0.5 + local + u_off;
     vec2 ndc = vec2(screen.x / u_res.x * 2.0 - 1.0, 1.0 - screen.y / u_res.y * 2.0);
     gl_Position = vec4(ndc, 0.0, 1.0);
 }
@@ -720,10 +725,11 @@ in vec4 i_color;
 out vec2 v_uv;
 out vec4 v_color;
 uniform vec2 u_res;
+uniform vec2 u_off;
 void main() {
     v_uv = mix(i_uv.xy, i_uv.zw, in_pos * 0.5 + 0.5);
     v_color = i_color;
-    vec2 screen = i_rect.xy + (in_pos * 0.5 + 0.5) * i_rect.zw;
+    vec2 screen = i_rect.xy + u_off + (in_pos * 0.5 + 0.5) * i_rect.zw;
     vec2 ndc = vec2(screen.x / u_res.x * 2.0 - 1.0, 1.0 - screen.y / u_res.y * 2.0);
     gl_Position = vec4(ndc, 0.0, 1.0);
 }
@@ -858,6 +864,10 @@ class Gfx:
     def _targets(self, w, h):
         ctx = self.ctx
         sw, sh = max(1, int(w * self.render_scale)), max(1, int(h * self.render_scale))
+        max_dim = 3200
+        if max(sw, sh) > max_dim:
+            f = max_dim / float(max(sw, sh))
+            sw, sh = max(1, int(sw * f)), max(1, int(sh * f))
         self.scene_size = (sw, sh)
         self.scene_tex = ctx.texture((sw, sh), 4, dtype="f1")
         self.scene_tex.filter = (moderngl.LINEAR, moderngl.LINEAR)

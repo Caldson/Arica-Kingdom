@@ -1,0 +1,10 @@
+2026-11-28 19:40:03,543 - moderngl_window - INFO - Attempting to load window class: moderngl_window.context.pyglet.Window
+2026-11-28 19:40:03,959 - moderngl_window.context.base.window - INFO - Context Version:
+2026-11-28 19:40:03,964 - moderngl_window.context.base.window - INFO - ModernGL: 5.13.0
+2026-11-28 19:40:03,966 - moderngl_window.context.base.window - INFO - vendor: Intel
+2026-11-28 19:40:03,968 - moderngl_window.context.base.window - INFO - renderer: Intel(R) Arc(TM) Pro Graphics
+2026-11-28 19:40:03,970 - moderngl_window.context.base.window - INFO - version: 3.3.0 - Build 32.0.101.8517
+2026-11-28 19:40:03,972 - moderngl_window.context.base.window - INFO - python: 3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]
+2026-11-28 19:40:03,973 - moderngl_window.context.base.window - INFO - platform: win32
+2026-11-28 19:40:03,973 - moderngl_window.context.base.window - INFO - code: 330
+2026-11-28 19:40:06,668 - moderngl_window - INFO - Duration: 2.62s @ 29.40 FPS

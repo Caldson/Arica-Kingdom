@@ -40,6 +40,21 @@ def main():
     parser.add_argument("--debug-shadow", action="store_true")
     parser.add_argument("--no-hud", action="store_true")
     parser.add_argument("--debug-fps", action="store_true")
+    parser.add_argument("--bottle-test", action="store_true")
+    parser.add_argument("--bottles", type=int, default=0)
+    parser.add_argument("--no-login", action="store_true")
+    parser.add_argument("--login-screen", action="store_true")
+    parser.add_argument("--fullscreen", action="store_true")
+    parser.add_argument("--auto-e", action="store_true")
+    parser.add_argument("--worldmap", action="store_true")
+    parser.add_argument("--save-test", action="store_true")
+    parser.add_argument("--load-test", action="store_true")
+    parser.add_argument("--sprint-test", action="store_true")
+    parser.add_argument("--metro-flow", action="store_true")
+    parser.add_argument("--platform-shot", action="store_true")
+    parser.add_argument("--line-shot", type=int, default=0)
+    parser.add_argument("--e-test", action="store_true")
+    parser.add_argument("--exit-test", action="store_true")
     args = parser.parse_args()
 
     app.CLI["preset"] = args.preset
@@ -56,6 +71,7 @@ def main():
     app.CLI["frames"] = args.frames
     app.CLI["height"] = args.cam_height
     app.CLI["size"] = (args.width, args.height)
+    app.GameApp.window_size = (args.width, args.height)
     app.CLI["grant_all"] = args.grant_all
     app.CLI["no_city"] = args.no_city
     app.CLI["skip_road"] = args.skip_road
@@ -67,6 +83,21 @@ def main():
     app.CLI["debug_shadow"] = args.debug_shadow
     app.CLI["no_hud"] = args.no_hud
     app.CLI["debug_fps"] = args.debug_fps
+    app.CLI["bottle_test"] = args.bottle_test
+    app.CLI["bottles"] = args.bottles
+    app.CLI["no_login"] = args.no_login
+    app.CLI["login_screen"] = args.login_screen
+    app.CLI["fullscreen"] = args.fullscreen
+    app.CLI["auto_e"] = args.auto_e
+    app.CLI["worldmap"] = args.worldmap
+    app.CLI["save_test"] = args.save_test
+    app.CLI["load_test"] = args.load_test
+    app.CLI["sprint_test"] = args.sprint_test
+    app.CLI["metro_flow"] = args.metro_flow
+    app.CLI["platform_shot"] = args.platform_shot
+    app.CLI["line_shot"] = args.line_shot
+    app.CLI["e_test"] = args.e_test
+    app.CLI["exit_test"] = args.exit_test
     print(f"{config.GAME_NAME} {config.GAME_VERSION}")
     app.run()
 

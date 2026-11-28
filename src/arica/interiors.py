@@ -9,6 +9,7 @@ import numpy as np
 
 from . import world as W
 from .city import Builder, City
+from .badges import add_line_badge
 from .mathx import clamp
 
 F32 = np.float32
@@ -178,9 +179,11 @@ class ShopInterior(Interior):
 class StationHall(Interior):
     kind = "station"
 
-    def __init__(self, gfx, station):
+    def __init__(self, gfx, station, line=1):
         self.station = station
-        self.title = station if isinstance(station, str) else station.name
+        self.line = int(line)
+        name = station if isinstance(station, str) else station.name
+        self.title = f"{name} · {self.line}号线站厅"
         super().__init__(gfx)
 
     def build(self):
@@ -203,6 +206,13 @@ class StationHall(Interior):
         # pillars
         for x in (-11.0, -3.0, 6.0, 14.0):
             b.box_i(x, 0.0, 3.0, 1.0, h, 1.0, (0.72, 0.73, 0.74))
+        # wayfinding arrows to the platform
+        for ax in (-13.0, 12.0):
+            b.box_i(ax, 0.03, 3.4, 0.45, 0.03, 2.0, (0.95, 0.82, 0.20), emissive=0.7)
+            b.box_i(ax, 0.03, 2.1, 1.5, 0.03, 0.7, (0.95, 0.82, 0.20), emissive=0.7)
+        # glowing "down to platform" boards
+        for bx in (-13.0, 12.0):
+            b.box_i(bx, 3.55, 4.6, 3.2, 0.55, 0.10, (0.10, 0.45, 0.85), emissive=0.8)
         # stairs down (west side)
         for i in range(7):
             b.box_i(-13.0, -0.0 - i * 0.32, 1.0 + i * 0.62, 6.0, 0.32, 0.7, (0.55, 0.57, 0.60))
@@ -217,14 +227,20 @@ class StationHall(Interior):
         # line map board
         b.box_i(7.0, 1.4, d * 0.5 - 0.3, 7.0, 2.2, 0.1, (0.94, 0.94, 0.92), emissive=0.35)
         # station name strips
-        b.box_i(-6.0, 3.5, -d * 0.5 + 0.2, 10.0, 0.8, 0.08, (0.12, 0.30, 0.60), emissive=0.5)
+        b.box_i(-6.0, 3.5, -d * 0.5 + 0.2, 10.0, 0.8, 0.08, (0.12, 0.18, 0.24), emissive=0.4)
+        add_line_badge(b, -10.2, 3.5, -d * 0.5 + 0.13, self.line, 0.78, 0.05)
+        b.box_i(-4.0, 3.5, -d * 0.5 + 0.14, 5.6, 0.10, 0.03,
+                W.LINE_COLORS.get(self.line, LINE1_RED), emissive=0.6)
         self.spawn = (0.0, 0.0, 3.2)
         self.spawn_yaw = math.pi
         self.add_exit(0.0, d * 0.5 - 1.2, "回到街道")
-        self.add_point(-8.5, -5.2, 2.2, "自动售票机 · 买票 ($1)", "metro_ticket")
-        self.add_point(8.9, -5.0, 2.4, "闸机 · 刷票进站", "metro_gate")
-        self.add_point(-13.0, 4.2, 2.6, "楼梯 · 下到站台", "metro_stairs", to="platform")
-        self.add_point(12.0, 5.4, 2.2, "电梯 · 下到站台", "metro_stairs", to="platform")
+        for i in range(4):
+            self.add_point(-8.5 + i * 2.6, -5.2, 1.9, "自动售票机 · 买票 ($1)", "metro_ticket")
+        for i in range(3):
+            self.add_point(5.7 + i * 3.2, -5.0, 3.6, "闸机 · 刷票进站", "metro_gate")
+        self.add_point(0.0, 0.6, 8.0, "下到站台 · 需先买票", "metro_stairs", to="platform")
+        self.add_point(-13.0, 3.8, 3.6, "楼梯 · 下到站台", "metro_stairs", to="platform")
+        self.add_point(12.0, 4.6, 3.2, "电梯 · 下到站台", "metro_stairs", to="platform")
         self.add_point(7.0, 7.4, 2.2, "线路图 · 查看1号线", "metro_map")
         self.npcs.append({"x": 2.5, "z": -3.0, "yaw": -1.2, "skin": (0.80, 0.62, 0.5),
                           "shirt": (0.25, 0.42, 0.62), "pants": (0.2, 0.2, 0.24), "hair": (0.1, 0.09, 0.08)})
@@ -233,9 +249,11 @@ class StationHall(Interior):
 class StationPlatform(Interior):
     kind = "platform"
 
-    def __init__(self, gfx, station, line=1):
+    def __init__(self, gfx, station, line=1, train_state=None):
         self.station = station
-        self.line = line
+        self.line = int(line)
+        # None = no train, True = docked with doors open, False = doors closing
+        self.train_state = train_state
         sname = station if isinstance(station, str) else station.name
         self.title = f"{sname} · {line}号线站台"
         super().__init__(gfx)
@@ -261,8 +279,11 @@ class StationPlatform(Interior):
         # platform edge safety line
         b.road_i(0, 0.05, -2.6, w, 0.35, 0, 1, 2, 2.0)
         # station name boards hanging
+        lcol = W.LINE_COLORS.get(self.line, LINE1_RED)
         for x in (-30, 0, 30):
-            b.box_i(x, 3.6, 1.0, 9.0, 1.0, 0.12, (0.12, 0.30, 0.60), emissive=0.55)
+            b.box_i(x, 3.6, 1.0, 9.0, 1.0, 0.12, (0.12, 0.18, 0.24), emissive=0.4)
+            add_line_badge(b, x - 4.0, 3.6, 0.93, self.line, 0.78, 0.05)
+            b.box_i(x + 0.4, 3.6, 0.94, 6.2, 0.12, 0.03, lcol, emissive=0.6)
         # benches
         for x in (-16, 0, 16):
             b.box_i(x, 0.5, 6.0, 4.0, 0.15, 0.8, (0.45, 0.33, 0.22))
@@ -275,10 +296,38 @@ class StationPlatform(Interior):
         b.box_i(-52.0, 2.3, -3.4, 6.0, 0.18, 0.5, (0.95, 0.85, 0.45), emissive=0.7)
         # tracks glow
         b.glow_i(0, 0.1, -4.0, w, 4.0, (0.6, 0.7, 1.0), 0.18)
+        # platform lighting + brighter deck
+        b.box_i(0, 0.03, 0, w, 0.02, d - 2.0, (0.58, 0.58, 0.55))
+        for i in range(8):
+            b.box_i(-45 + i * 13.0, 4.82, 0, 7.0, 0.08, 3.2, (1.0, 0.95, 0.80), emissive=0.95)
+        for i in range(6):
+            b.box_i(-45 + i * 18.0, 0.10, 2.2, 1.2, 0.10, 0.5, (0.95, 0.82, 0.20), emissive=0.7)
+        # docked train
+        if self.train_state is not None:
+            doors_open = bool(self.train_state)
+            b.box_i(0, 0.15, -4.7, 96.0, 2.55, 2.7, (0.80, 0.83, 0.87))
+            b.box_i(0, 2.70, -4.7, 96.0, 0.18, 2.5, (0.50, 0.53, 0.58))
+            b.box_i(0, 0.05, -4.7, 96.0, 0.15, 2.5, (0.25, 0.27, 0.30))
+            b.box_i(0, 0.95, -3.32, 96.0, 0.28, 0.06, lcol, emissive=0.35)
+            for i in range(9):
+                x = -40.0 + i * 10.0
+                add_line_badge(b, x - 2.2, 1.85, -3.30, self.line, 0.55, 0.05)
+            for i in range(16):
+                x = -43.5 + i * 5.8
+                b.box_i(x, 1.45, -3.33, 3.6, 0.85, 0.05, (0.24, 0.38, 0.48), emissive=0.18)
+            for i in range(9):
+                x = -40.0 + i * 10.0
+                if doors_open:
+                    b.box_i(x, 0.12, -3.30, 2.2, 2.2, 0.10, (0.04, 0.05, 0.07))
+                    b.box_i(x, 0.05, -3.05, 2.4, 0.05, 0.9, (0.85, 0.75, 0.30), emissive=0.4)
+                else:
+                    b.box_i(x, 0.12, -3.31, 2.2, 2.2, 0.06, (0.62, 0.66, 0.70))
+                    b.box_i(x, 0.12, -3.27, 0.14, 2.2, 0.03, (0.30, 0.32, 0.35))
+            b.box_i(0, 2.0, -3.34, 20.0, 0.35, 0.05, lcol, emissive=0.5)
         self.spawn = (0.0, 0.0, 4.0)
         self.spawn_yaw = math.pi * 0.5
-        self.add_point(-52.0, 1.6, 2.4, "楼梯 · 回到站厅", "metro_stairs", to="hall")
-        self.add_point(0.0, 7.4, 2.4, "出站 · 回到站厅", "metro_stairs", to="hall")
+        self.add_point(-52.0, 1.6, 2.4, "楼梯 · 回到站厅", "metro_exit", to="hall")
+        self.add_point(0.0, 7.4, 2.4, "出站 · 回到站厅", "metro_exit", to="hall")
         self.add_point(0.0, -1.4, 3.0, "等待列车 · 车门开启时可上车", "metro_wait")
         self.add_point(10.0, 7.4, 2.4, "查看列车时刻", "metro_map")
 
@@ -286,6 +335,10 @@ class StationPlatform(Interior):
 class TrainCar(Interior):
     kind = "train"
     title = "列车车厢"
+
+    def __init__(self, gfx, line=1):
+        self.line = int(line)
+        super().__init__(gfx)
 
     def build(self):
         b = self.builder
@@ -301,8 +354,9 @@ class TrainCar(Interior):
                 x = -8.5 + i * 2.8
                 b.box_i(x, 1.05, side * (d * 0.5 - 0.03), 1.9, 0.9, 0.05, (0.30, 0.45, 0.55), emissive=0.25)
         # seats
+        lcol = W.LINE_COLORS.get(self.line, (0.24, 0.42, 0.62))
         for side in (-1, 1):
-            b.box_i(0, 0.45, side * 0.85, w * 0.86, 0.16, 0.9, (0.24, 0.42, 0.62))
+            b.box_i(0, 0.45, side * 0.85, w * 0.86, 0.16, 0.9, lcol)
             b.box_i(0, 0.6, side * (d * 0.5 - 0.18), w * 0.86, 0.7, 0.16, (0.20, 0.38, 0.58))
         # handrails and lights
         for i in range(6):
@@ -344,20 +398,34 @@ class HomeInterior(Interior):
         self.add_point(-6.0, 2.4, 2.2, "冰箱 · 吃点东西", "home_food")
 
 
+
+
+LINE1_RED = (0.86, 0.17, 0.13)
+
+def line1_badge(b, x, y, z, size=0.9, depth=0.06):
+    """Small red square with a white '1' (metro line 1 mark)."""
+    b.box_i(x, y, z, size, size, depth, LINE1_RED, emissive=0.75)
+    bar_w = size * 0.17
+    b.box_i(x + size * 0.06, y - size * 0.05, z - depth * 0.55, bar_w, size * 0.60, depth * 0.5,
+            (1.0, 1.0, 1.0), emissive=0.85)
+    b.box_i(x - size * 0.13, y + size * 0.22, z - depth * 0.55, size * 0.26, size * 0.14, depth * 0.5,
+            (1.0, 1.0, 1.0), emissive=0.85)
+
+
 def build_shop_scene(gfx, shop):
     return ShopInterior(gfx, shop)
 
 
-def build_station_hall(gfx, station):
-    return StationHall(gfx, station)
+def build_station_hall(gfx, station, line=1):
+    return StationHall(gfx, station, line)
 
 
-def build_platform(gfx, station):
-    return StationPlatform(gfx, station)
+def build_platform(gfx, station, train_state=None, line=1):
+    return StationPlatform(gfx, station, line=line, train_state=train_state)
 
 
-def build_train(gfx):
-    return TrainCar(gfx)
+def build_train(gfx, line=1):
+    return TrainCar(gfx, line)
 
 
 def build_home(gfx):

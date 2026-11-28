@@ -141,13 +141,18 @@ class UIRenderer:
         self.gfx = gfx
         self.ctx = gfx.ctx
         self.atlas = TextAtlas(self.ctx)
-        self.w = max(1, gfx.width)
-        self.h = max(1, gfx.height)
+        # Layout is authored in a fixed 1280x720 virtual space and scaled to
+        # the real framebuffer, so maximise / fullscreen never breaks the HUD.
+        self.VW, self.VH = 1280.0, 720.0
+        self.w, self.h = self.VW, self.VH
+        self.k = 1.0
+        self.off = (0.0, 0.0)
+        self.res = (self.VW, self.VH)
         self.scale = 1.0
         self._text_max = 12000
         self._shape_max = 600
         self.text_arr = np.zeros(self._text_max, dtype=[("rect", "f4", 4), ("uv", "f4", 4), ("color", "f4", 4)])
-        self.shape_arr = np.zeros(self._shape_max, dtype=[("rect", "f4", 4), ("color", "f4", 4), ("rad", "f4", 2)])
+        self.shape_arr = np.zeros(self._shape_max, dtype=[("rect", "f4", 4), ("color", "f4", 4), ("rad", "f4", 2), ("rot", "f4", 1)])
         self.text_n = 0
         self.shape_n = 0
         self.text_vao = None
@@ -155,9 +160,14 @@ class UIRenderer:
         self._text_ibo = None
         self._shape_ibo = None
 
-    def resize(self, w, h):
-        self.w, self.h = max(1, w), max(1, h)
-        self.scale = max(0.7, min(1.6, h / 720.0))
+    def resize(self, fw, fh):
+        fw, fh = max(1, fw), max(1, fh)
+        self.k = max(0.35, min(4.0, min(fw / self.VW, fh / self.VH)))
+        vw, vh = fw / self.k, fh / self.k
+        self.w, self.h = self.VW, self.VH
+        self.off = ((vw - self.VW) * 0.5, (vh - self.VH) * 0.5)
+        self.res = (vw, vh)
+        self.scale = self.k
 
     def begin(self):
         self.text_n = 0
@@ -168,7 +178,7 @@ class UIRenderer:
         self.ctx.blend_func = moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA
 
     # ------------------------------------------------------------------ shapes
-    def rect(self, x, y, w, h, color, radius=0.0):
+    def rect(self, x, y, w, h, color, radius=0.0, rot=0.0):
         if self.shape_n >= self._shape_max:
             return
         if w <= 0 or h <= 0 or color[3] <= 0:
@@ -178,7 +188,20 @@ class UIRenderer:
         a["rect"][i] = (x, y, w, h)
         a["color"][i] = color
         a["rad"][i] = (radius, 0)
+        a["rot"][i] = rot
         self.shape_n += 1
+
+    def line(self, x1, y1, x2, y2, width, color, radius=None):
+        import math
+        dx, dy = x2 - x1, y2 - y1
+        ln = math.hypot(dx, dy)
+        if ln < 0.5 or width <= 0:
+            return
+        ang = math.atan2(dy, dx)
+        cx, cy = (x1 + x2) * 0.5, (y1 + y2) * 0.5
+        if radius is None:
+            radius = width * 0.5
+        self.rect(cx - ln * 0.5, cy - width * 0.5, ln, width, color, radius, ang)
 
     def panel(self, x, y, w, h, color=(0.05, 0.06, 0.09, 0.82), radius=12, border=None, border_color=(1, 1, 1, 0.08)):
         self.rect(x, y, w, h, color, radius)
@@ -188,24 +211,24 @@ class UIRenderer:
 
     # ------------------------------------------------------------------ text
     def measure(self, text, size=16, bold=False):
-        px = max(6, int(size * self.scale))
+        px = max(6, int(size * self.k))
         total = 0.0
         for ch in text:
             if ch == "\n":
                 continue
             g = self.atlas.glyph(ch, px, bold)
-            total += g[8] if g else px * 0.5
+            total += (g[8] if g else px * 0.5) / self.k
         return total
 
     def wrap(self, text, max_width, size=16, bold=False):
-        px = max(6, int(size * self.scale))
+        px = max(6, int(size * self.k))
         lines = []
         for para in str(text).split("\n"):
             line = ""
             width = 0.0
             for ch in para:
                 g = self.atlas.glyph(ch, px, bold)
-                adv = g[8] if g else px * 0.5
+                adv = (g[8] if g else px * 0.5) / self.k
                 if width + adv > max_width and line:
                     lines.append(line)
                     line = ch
@@ -220,14 +243,15 @@ class UIRenderer:
              align="left", max_width=None, line_height=None):
         if not text:
             return 0.0
-        px = max(6, int(size * self.scale))
-        lh = line_height or (px * 1.38)
+        px = max(6, int(size * self.k))
+        lh = line_height or (size * 1.38)
         lines = self.wrap(text, max_width, size, bold) if max_width else str(text).split("\n")
         widest = 0.0
         for li, line in enumerate(lines):
             if not line:
                 continue
-            tw = sum((self.atlas.glyph(ch, px, bold)[8] if self.atlas.glyph(ch, px, bold) else px * 0.5) for ch in line)
+            tw = sum(((self.atlas.glyph(ch, px, bold)[8] if self.atlas.glyph(ch, px, bold) else px * 0.5) / self.k)
+                     for ch in line)
             widest = max(widest, tw)
             ox = x
             if align == "center":
@@ -242,9 +266,10 @@ class UIRenderer:
                     pen += px * 0.5
                     continue
                 u0, v0, u1, v1, gx, gy, gw, gh, adv = g
+                gx, gy, gw, gh, adv = gx / self.k, gy / self.k, gw / self.k, gh / self.k, adv / self.k
                 if ch != " ":
                     if shadow:
-                        self._glyph(pen + gx + 1.2, base_y + gy + 1.2, gw, gh, u0, v0, u1, v1, (0, 0, 0, color[3] * 0.65))
+                        self._glyph(pen + gx + 1.0, base_y + gy + 1.0, gw, gh, u0, v0, u1, v1, (0, 0, 0, color[3] * 0.65))
                     self._glyph(pen + gx, base_y + gy, gw, gh, u0, v0, u1, v1, color)
                 pen += adv
         return widest
@@ -263,18 +288,20 @@ class UIRenderer:
     def flush(self):
         self.atlas.upload()
         ctx = self.ctx
-        res = (float(self.w), float(self.h))
+        res = (float(self.res[0]), float(self.res[1]))
         if self.shape_n:
             if self.shape_vao is None:
                 self._shape_ibo = ctx.buffer(reserve=self.shape_arr.nbytes)
                 self.shape_vao = ctx.vertex_array(self.gfx.programs["shape"], [
                     (self.gfx.ui_quad, "2f", "in_pos"),
-                    (self._shape_ibo, "4f 4f 2f/i", "i_rect", "i_color", "i_rad"),
+                    (self._shape_ibo, "4f 4f 2f 1f/i", "i_rect", "i_color", "i_rad", "i_rot"),
                 ])
             self._shape_ibo.orphan(self.shape_arr.nbytes)
             self._shape_ibo.write(self.shape_arr[: self.shape_n].tobytes())
             prog = self.gfx.programs["shape"]
             prog["u_res"].value = res
+            if "u_off" in prog:
+                prog["u_off"].value = (float(self.off[0]), float(self.off[1]))
             self.shape_vao.render(moderngl.TRIANGLES, vertices=6, instances=self.shape_n)
         if self.text_n:
             if self.text_vao is None:
@@ -287,6 +314,8 @@ class UIRenderer:
             self._text_ibo.write(self.text_arr[: self.text_n].tobytes())
             prog = self.gfx.programs["text"]
             prog["u_res"].value = res
+            if "u_off" in prog:
+                prog["u_off"].value = (float(self.off[0]), float(self.off[1]))
             self.atlas.tex.use(0)
             prog["u_atlas"].value = 0
             self.text_vao.render(moderngl.TRIANGLES, vertices=6, instances=self.text_n)

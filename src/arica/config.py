@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 GAME_NAME = "Arica Kingdom"
-GAME_VERSION = "0.1.0v"
+GAME_VERSION = "0.3.2v"
 GAME_PRICE_VTX = "750.00"
-SAVE_VERSION = 1
+SAVE_VERSION = 3
 
 # Map scale: the map data uses its own "map units" as given in the design document.
 # One map unit equals WORLD_SCALE metres in the 3D world.
@@ -112,18 +112,24 @@ DLC = {
             "arica-kingdom-dlc-metro-4", "arica-kingdom-dlc-metro-5",
             "arica-kingdom-dlc-metro-6",
         ],
-        "where": "无",
-        "desc": "2—6 号线全部地铁线路。（暂未上架）",
+        "where": "Vitual XRing 商店（同捆包、独立发售）、游戏内",
+        "desc": "一次解锁 2–6 号线全部线路，比单买省 250.00 VTX。",
     },
-    "arica-kingdom-dlc-metro-2": {"name": "2号线地铁", "price": "500.00", "original_price": "", "where": "无", "desc": "2号线地铁。"},
-    "arica-kingdom-dlc-metro-3": {"name": "3号线地铁", "price": "500.00", "original_price": "", "where": "无", "desc": "3号线地铁。"},
-    "arica-kingdom-dlc-metro-4": {"name": "4号线地铁", "price": "500.00", "original_price": "", "where": "无", "desc": "4号线地铁。"},
-    "arica-kingdom-dlc-metro-5": {"name": "5号线地铁", "price": "500.00", "original_price": "", "where": "无", "desc": "5号线地铁。"},
-    "arica-kingdom-dlc-metro-6": {"name": "6号线地铁", "price": "500.00", "original_price": "", "where": "无", "desc": "6号线地铁。"},
+    "arica-kingdom-dlc-metro-2": {"name": "2号线地铁", "price": "500.00", "original_price": "", "where": "Vitual XRing 商店（同捆包、独立发售）、游戏内", "desc": "2号线地铁。"},
+    "arica-kingdom-dlc-metro-3": {"name": "3号线地铁", "price": "500.00", "original_price": "", "where": "Vitual XRing 商店（同捆包、独立发售）、游戏内", "desc": "3号线地铁。"},
+    "arica-kingdom-dlc-metro-4": {"name": "4号线地铁", "price": "500.00", "original_price": "", "where": "Vitual XRing 商店（同捆包、独立发售）、游戏内", "desc": "4号线地铁。"},
+    "arica-kingdom-dlc-metro-5": {"name": "5号线地铁", "price": "500.00", "original_price": "", "where": "Vitual XRing 商店（同捆包、独立发售）、游戏内", "desc": "5号线地铁。"},
+    "arica-kingdom-dlc-metro-6": {"name": "6号线地铁", "price": "500.00", "original_price": "", "where": "Vitual XRing 商店（同捆包、独立发售）、游戏内", "desc": "6号线地铁。"},
 }
 
 # Items whose "where" is "无" are implemented as reserved content and cannot be bought.
 FOR_SALE = [k for k, v in DLC.items() if v["where"] != "无"]
+
+# ---- 0.2.0: inventory, bottles and recycling ----
+INVENTORY_SLOTS = 9
+BOTTLE_CHANCE = 0.60          # 60% of street bottle spots actually spawn
+BOTTLE_SELL_PRICE = 1.00
+RECYCLE_SPACING_M = 10000.0   # one recycling station every 10 km
 
 START_MONEY = 120.0
 START_HP = 100.0
