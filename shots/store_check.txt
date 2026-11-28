@@ -1,0 +1,5 @@
+arica-kingdom                          750.00   game   images/arica-kingdom.png
+arica-kingdom-dlc-lighting-bundle      200.00   dlc    images/arica-kingdom-dlc-lighting.png
+arica-kingdom-dlc-raytracing           200.00   dlc    images/arica-kingdom-dlc-raytracing.png
+arica-kingdom-dlc-shadows              10.00    dlc    images/arica-kingdom-dlc-shadows.png
+vshop items=9 first=arica-kingdom price=750.00 dl=https://xsmmc.caldson.us.ci/downloads/games/AricaKingdom.exe

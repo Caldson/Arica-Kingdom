@@ -1,0 +1,215 @@
+"""Menu screens: title, pause, shop, DLC store, jobs, property, metro ticket, help."""
+from __future__ import annotations
+
+import math
+
+from . import config
+from . import world as W
+
+F32 = float
+
+
+class Screen:
+    def __init__(self, sid, title, items, footer="", detail=None, kind="list"):
+        self.id = sid
+        self.title = title
+        self.items = items          # list of dicts: label, sub, action, price, disabled
+        self.footer = footer
+        self.detail = detail
+        self.sel = 0
+        self.kind = kind
+        self.scroll = 0
+
+    def move(self, d):
+        if not self.items:
+            return
+        n = len(self.items)
+        for _ in range(n):
+            self.sel = (self.sel + d) % n
+            if not self.items[self.sel].get("disabled"):
+                return
+
+    def current(self):
+        if not self.items:
+            return None
+        return self.items[self.sel]
+
+
+class Screens:
+    def __init__(self):
+        self.screen = None
+        self.rects = []
+
+    def open(self, screen: Screen):
+        self.screen = screen
+        self.rects = []
+        # select first enabled
+        if screen.items:
+            screen.sel = 0
+            while screen.items and screen.items[screen.sel].get("disabled"):
+                screen.sel = (screen.sel + 1) % len(screen.items)
+
+    def close(self):
+        self.screen = None
+        self.rects = []
+
+    def is_open(self):
+        return self.screen is not None
+
+    def move(self, d):
+        if self.screen:
+            self.screen.move(d)
+
+    def draw(self, ui, app):
+        s = self.screen
+        if s is None:
+            return
+        w, h = ui.w, ui.h
+        self.rects = []
+        ui.rect(0, 0, w, h, (0.01, 0.02, 0.04, 0.55))
+        pw, ph = 620, 520
+        px, py = w / 2 - pw / 2, h / 2 - ph / 2
+        ui.panel(px, py, pw, ph, (0.035, 0.045, 0.065, 0.96), 16)
+        ui.rect(px, py, pw, 3, (0.35, 0.62, 0.95, 0.9), 1)
+        ui.text(s.title, px + 30, py + 24, 22, (1.0, 0.92, 0.72, 1.0), bold=True, shadow=False)
+        if getattr(app, "player", None) is not None:
+            ui.text(f"$ {app.player.money:,.2f}", px + pw - 30, py + 30, 16, (0.55, 0.95, 0.65, 1.0),
+                    align="right", shadow=False)
+        list_top = py + 76
+        row_h = 44
+        max_rows = 8
+        start = 0
+        if len(s.items) > max_rows:
+            start = max(0, min(s.sel - max_rows // 2, len(s.items) - max_rows))
+        for idx in range(start, min(len(s.items), start + max_rows)):
+            item = s.items[idx]
+            y = list_top + (idx - start) * (row_h + 4)
+            sel = idx == s.sel
+            disabled = item.get("disabled")
+            bg = (0.12, 0.20, 0.32, 0.98) if sel else (0.06, 0.08, 0.11, 0.92)
+            ui.rect(px + 24, y, pw - 48, row_h, bg, 8)
+            if sel:
+                ui.rect(px + 24, y, 4, row_h, (0.35, 0.75, 1.0, 1.0), 2)
+            col = (0.45, 0.48, 0.55, 0.85) if disabled else ((1, 1, 1, 1) if sel else (0.78, 0.83, 0.9, 1))
+            ui.text(item.get("label", ""), px + 44, y + 8, 16, col, bold=sel, shadow=False)
+            sub = item.get("sub", "")
+            if sub:
+                ui.text(sub, px + 44, y + 27, 11, (0.55, 0.62, 0.72, 0.95), shadow=False)
+            if item.get("price") is not None:
+                price = item["price"]
+                ui.text(price, px + pw - 44, y + 13, 15,
+                        (0.55, 0.95, 0.65, 1) if not disabled else (0.5, 0.55, 0.6, 0.8),
+                        align="right", shadow=False)
+            self.rects.append((px + 24, y, pw - 48, row_h, idx))
+        if s.detail:
+            ui.text(s.detail, px + 30, py + ph - 92, 12, (0.62, 0.70, 0.82, 0.95),
+                    max_width=pw - 60, shadow=False)
+        ui.text(s.footer or "↑↓ 选择   Enter 确认   Esc 返回", px + 30, py + ph - 34, 12,
+                (0.55, 0.62, 0.74, 0.9), shadow=False)
+
+    def click(self, mx, my):
+        for (x, y, w, h, idx) in self.rects:
+            if x <= mx <= x + w and y <= my <= y + h:
+                if self.screen and not self.screen.items[idx].get("disabled"):
+                    self.screen.sel = idx
+                    return idx
+        return None
+
+
+def title_screen(app):
+    quality = config.QUALITY[app.preset]["label"]
+    items = [
+        {"label": "开始游戏", "sub": "伊甸路 · 出生点 (0, 0)", "action": "start"},
+        {"label": f"画质：{quality}", "sub": "低配 50m / 中配 100m / 顶配 2km + 地铁", "action": "quality"},
+        {"label": "DLC 商店", "sub": "光影同捆包 · 光追 · 影子支持", "action": "dlc"},
+        {"label": "退出游戏", "action": "quit"},
+    ]
+    return Screen("title", "Arica Kingdom", items, footer="↑↓ 选择   Enter 确认",
+                  detail="版本 0.1.0v · 伊吾市术枯区 · 154 平方公里开放城市")
+
+
+def pause_screen(app):
+    items = [
+        {"label": "继续游戏", "action": "resume"},
+        {"label": f"画质：{config.QUALITY[app.preset]['label']}", "sub": "F2 快速切换", "action": "quality"},
+        {"label": "DLC 商店", "action": "dlc"},
+        {"label": "帮助与操作", "action": "help"},
+        {"label": "保存游戏", "action": "save"},
+        {"label": "保存并退出", "action": "quit"},
+    ]
+    return Screen("pause", "已暂停", items, footer="↑↓ 选择   Enter 确认   Esc 返回")
+
+
+def dlc_screen(app):
+    items = []
+    for key in config.FOR_SALE:
+        info = config.DLC[key]
+        owned = key in app.owned_dlc
+        items.append({
+            "label": info["name"],
+            "sub": info["desc"],
+            "price": "已拥有" if owned else f"{info['price']} VTX",
+            "action": "buy_dlc",
+            "key": key,
+            "disabled": owned,
+        })
+    items.append({"label": "关闭", "action": "close"})
+    return Screen("dlc", "DLC 商店", items, footer="↑↓ 选择   Enter 购买   Esc 返回",
+                  detail="光影同捆包包含光追 + 影子支持，省 10.00 VTX。购买后立即在游戏中生效。")
+
+
+def shop_screen(app, shop, cashier_available=True):
+    items = []
+    for (name, price, hunger, kind) in shop.goods:
+        items.append({
+            "label": name,
+            "sub": {"food": f"恢复饱食 +{hunger}", "drink": f"解渴 +{max(2, hunger // 2)}",
+                    "heal40": "恢复生命 +40", "heal15": "恢复生命 +15",
+                    "cosmetic": "收藏品", "read": "读物", "gift": "礼物",
+                    "tool": "工具", "luxury": "奢侈品", "speed": "永久提升奔跑速度",
+                    "service": "服务"}.get(kind, ""),
+            "price": f"${price:.2f}",
+            "action": "buy_goods",
+            "good": (name, price, hunger, kind),
+        })
+    if cashier_available:
+        items.append({"label": "应聘收银员", "sub": "工作 5 分钟，报酬 $10", "action": "job_cashier"})
+    items.append({"label": "离开商店", "action": "close"})
+    return Screen("shop", shop.name, items, footer="↑↓ 选择   Enter 购买   Esc 离开",
+                  detail=f"{shop.kind} · 可花 $ 购买商品。当前余额见右上角。")
+
+
+def job_screen(app, poi):
+    items = [
+        {"label": "开始超市宣传员工作", "sub": "在附近派发传单 5 分钟，报酬 $5", "action": "work_promoter"},
+        {"label": "离开", "action": "close"},
+    ]
+    return Screen("job", poi.name, items, footer="↑↓ 选择   Enter 确认   Esc 离开",
+                  detail="宣传员招募处：工作满 5 分钟发放 $5，可提前结束按比例结算。")
+
+
+def property_screen(app):
+    owned = app.house_owned
+    items = [
+        {"label": "东河小区 · 一居室", "sub": "东河小区 57,37 · 可睡觉存档、储物",
+         "price": "$100.00" if not owned else "已拥有", "action": "buy_house", "disabled": owned},
+        {"label": "离开", "action": "close"},
+    ]
+    return Screen("property", "东河物业", items, footer="↑↓ 选择   Enter 确认   Esc 离开",
+                  detail="花 $100 就能在东河小区买一套房子。有了房子，可以回去睡觉并保存进度。")
+
+
+def ticket_screen(app):
+    items = [
+        {"label": "单程票", "sub": "1号线 · $1.00", "price": "$1.00", "action": "buy_ticket"},
+        {"label": "查看1号线线路图", "action": "metro_map"},
+        {"label": "离开", "action": "close"},
+    ]
+    return Screen("ticket", "自动售票机", items, footer="↑↓ 选择   Enter 确认   Esc 返回",
+                  detail="1号线：三奇站 — 伊甸路站 — 五区站（暂缓开通）— 北海道站（暂缓开通）— 雨特萨大学站（暂缓开通）")
+
+
+def map_screen(app):
+    items = [{"label": "返回", "action": "close"}]
+    return Screen("map", "1号线 · 三奇—伊甸路", items, footer="Enter / Esc 返回",
+                  detail="首班 6:00 · 末班 22:00 · 票价 $1\n三奇站 → 伊甸路站 约 3 分钟\n五区站 / 北海道站 / 雨特萨大学站：施工中，暂缓开通")

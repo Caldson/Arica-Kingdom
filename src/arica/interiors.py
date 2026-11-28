@@ -1,0 +1,364 @@
+"""Enterable interiors: shops, metro station halls/platforms, apartments."""
+from __future__ import annotations
+
+import math
+import random
+
+import moderngl
+import numpy as np
+
+from . import world as W
+from .city import Builder, City
+from .mathx import clamp
+
+F32 = np.float32
+
+
+def build_vaos(gfx, arrays):
+    vaos = {}
+    for key, data in arrays.items():
+        if len(data) == 0:
+            continue
+        prog, geom, fmt, attrs, gf, ga = City._type_spec(key)
+        vao, ibo, n = gfx.make_vao(prog, geom, data.tobytes(), len(data), fmt, attrs, gf, ga)
+        vaos[key] = (vao, ibo, n, geom)
+    return vaos
+
+
+def draw_scene(gfx, cam, vaos):
+    ctx = gfx.ctx
+    for key in ("road", "city", "prop_cube", "prop_cyl", "prop_cone"):
+        prog = gfx.programs[City._type_spec(key)[0]]
+        gfx._common(prog, cam)
+        entry = vaos.get(key)
+        if entry is not None:
+            gfx.draw_inst(entry[0], entry[3], entry[2])
+
+
+class Interior:
+    kind = "room"
+    title = ""
+    room_bounds = (-12, -9, 12, 9)
+
+    def __init__(self, gfx):
+        self.gfx = gfx
+        self.builder = Builder()
+        self.interactions = []
+        self.spawn = (0.0, 0.0, 0.0)
+        self.colliders = []
+        self.vaos = None
+        self.npcs = []
+        self.floor_y = 0.0
+        self.exit_spawn = None
+        self.build()
+        self.arrays = self.builder.arrays()
+        self.colliders = self.builder.colliders
+
+    def build(self):
+        pass
+
+    def ensure(self):
+        if self.vaos is None:
+            self.vaos = build_vaos(self.gfx, self.arrays)
+        return self.vaos
+
+    def draw(self, cam):
+        draw_scene(self.gfx, cam, self.ensure())
+
+    def add_exit(self, x, z, label="离开"):
+        self.interactions.append({"x": x, "z": z, "r": 2.6, "label": label,
+                                  "action": "exit", "kind": "door"})
+
+    def add_point(self, x, z, r, label, action, **kw):
+        self.interactions.append({"x": x, "z": z, "r": r, "label": label, "action": action, **kw})
+
+    def nearest(self, pos):
+        best = None
+        best_d = 99.0
+        for it in self.interactions:
+            d = math.hypot(it["x"] - pos[0], it["z"] - pos[2])
+            if d < it["r"] and d < best_d:
+                best = it
+                best_d = d
+        return best
+
+    # ------------------------------------------------------------------ room
+    def room(self, w, d, h, floor_col=(0.34, 0.33, 0.31), wall_col=(0.80, 0.78, 0.72),
+             accent=None, tile=True, door_x=None, door_w=2.6):
+        b = self.builder
+        # floor: solid thin box (reliable indoors)
+        b.box_i(0, -0.06, 0, w, 0.06, d, (0.62, 0.60, 0.56) if tile else (0.46, 0.45, 0.43))
+        b.road_i(0, 0.02, 0, w, d, 0, 1, 1 if tile else 2, 1.0)
+        th = 0.24
+        b.box_i(0, 0.0, -d * 0.5, w + th, h, th, wall_col)
+        b.box_i(-w * 0.5, 0.0, 0, th, h, d, wall_col)
+        b.box_i(w * 0.5, 0.0, 0, th, h, d, wall_col)
+        if door_x is None:
+            b.box_i(0, 0.0, d * 0.5, w + th, h, th, wall_col)
+        else:
+            left_end = door_x - door_w * 0.5
+            right_start = door_x + door_w * 0.5
+            lw = left_end - (-w * 0.5)
+            if lw > 0.05:
+                b.box_i(-w * 0.5 + lw * 0.5, 0.0, d * 0.5, lw, h, th, wall_col)
+            rw = w * 0.5 - right_start
+            if rw > 0.05:
+                b.box_i(right_start + rw * 0.5, 0.0, d * 0.5, rw, h, th, wall_col)
+            # header over the door
+            b.box_i(door_x, 2.9, d * 0.5, door_w, h - 2.9, th, wall_col)
+            # lit threshold sign, no opaque panel in the doorway
+            b.box_i(door_x, 2.92, d * 0.5 - 0.32, door_w + 0.5, 0.18, 0.5, (0.95, 0.85, 0.5), emissive=1.0)
+            b.glow_i(door_x, 0.04, d * 0.5 - 1.2, 6.0, 3.0, (1.0, 0.92, 0.75), 0.45)
+        b.box_i(0, h, 0, w, 0.18, d, (0.86, 0.86, 0.84))
+        for i in range(3):
+            lx = -w * 0.28 + i * w * 0.28
+            b.box_i(lx, h - 0.16, 0, w * 0.16, 0.08, 0.5, (1.0, 0.96, 0.86), emissive=1.6)
+            b.glow_i(lx, 0.03, 0, w * 0.55, d * 0.8, (1.0, 0.9, 0.7), 0.3)
+        if accent:
+            b.box_i(0, 0.0, -d * 0.5 + 0.14, w, 0.22, 0.05, accent)
+            b.box_i(0, 0.0, d * 0.5 - 0.14, w, 0.22, 0.05, accent)
+        return b
+
+
+class ShopInterior(Interior):
+    kind = "shop"
+
+    def __init__(self, gfx, shop, tier=0):
+        self.shop = shop
+        self.title = shop.name
+        super().__init__(gfx)
+
+    def build(self):
+        shop = self.shop
+        rng = random.Random(abs(hash(shop.name)) % 99991)
+        w, d, h = 20.0, 14.0, 4.0
+        self.room(w, d, h, wall_col=(0.82, 0.80, 0.74), accent=tuple(shop.colors), door_x=-w * 0.28)
+        b = self.builder
+        # storefront glass panels flanking the door
+        b.box_i(w * 0.22, 0.0, d * 0.5 - 0.06, w * 0.42, 2.6, 0.06, (0.30, 0.52, 0.62), emissive=0.35)
+        # counter
+        cx, cz = 3.0, -1.4
+        b.box_i(cx, 0.0, cz, 4.2, 1.05, 1.1, (0.55, 0.42, 0.30))
+        b.box_i(cx, 1.05, cz, 4.4, 0.12, 1.3, (0.90, 0.88, 0.84))
+        b.box_i(cx + 1.2, 1.17, cz, 0.55, 0.28, 0.4, (0.18, 0.20, 0.24))
+        b.box_i(cx - 1.2, 1.05, cz, 0.9, 0.35, 0.8, (0.85, 0.85, 0.88))
+        # shelves
+        shelf_cols = [(0.62, 0.44, 0.32), (0.55, 0.58, 0.62)]
+        for row, sx in enumerate((-6.2, -2.4, 1.4)):
+            for lvl in range(3):
+                y = 0.55 + lvl * 0.85
+                b.box_i(sx, y, -4.4, 1.1, 0.12, 7.6, shelf_cols[row % 2])
+                # products
+                for k in range(7):
+                    pz = -8.0 + k * 1.05
+                    col = (rng.uniform(0.35, 1.0), rng.uniform(0.3, 0.9), rng.uniform(0.25, 0.8))
+                    b.box_i(sx, y + 0.12, pz, 0.8, rng.uniform(0.28, 0.5), 0.72, col)
+        # fridge along back wall
+        b.box_i(-1.0, 0.0, -6.6, 8.0, 2.6, 0.7, (0.55, 0.62, 0.66))
+        for i in range(4):
+            b.box_i(-4.2 + i * 2.2, 0.2, -6.25, 1.9, 2.2, 0.06, (0.75, 0.85, 0.9), emissive=0.4)
+        # wall posters / sign
+        b.box_i(-w * 0.36, 2.4, -d * 0.5 + 0.2, 2.6, 1.1, 0.08, (0.95, 0.55, 0.25), emissive=0.55)
+        b.box_i(w * 0.34, 2.6, -d * 0.5 + 0.2, 2.2, 0.9, 0.08, (0.35, 0.65, 0.9), emissive=0.5)
+        # trash bin
+        b.cyl_i(-w * 0.4, 0.0, d * 0.28, 0.8, 1.0, 0.8, (0.30, 0.32, 0.34))
+
+        self.spawn = (-w * 0.28, 0.0, d * 0.34)
+        self.spawn_yaw = math.pi
+        self.add_exit(-w * 0.28, d * 0.5 - 1.2, "回到街道")
+        self.add_point(cx - 1.0, cz + 1.8, 2.4, f"收银台 · {shop.name}", "shop_counter")
+        self.add_point(w * 0.34, 2.2, 2.0, "招聘海报 · 当收银员 10$/5分钟", "job_cashier")
+        self.npcs.append({
+            "x": cx, "z": cz - 1.4, "yaw": math.pi,
+            "skin": (0.87, 0.70, 0.57), "shirt": tuple(shop.colors),
+            "pants": (0.20, 0.22, 0.28), "hair": (0.12, 0.10, 0.10),
+        })
+
+
+class StationHall(Interior):
+    kind = "station"
+
+    def __init__(self, gfx, station):
+        self.station = station
+        self.title = station if isinstance(station, str) else station.name
+        super().__init__(gfx)
+
+    def build(self):
+        st = self.station
+        b = self.builder
+        w, d, h = 34.0, 18.0, 4.6
+        self.room(w, d, h, wall_col=(0.80, 0.82, 0.84), accent=(0.15, 0.35, 0.65))
+        # ticket machine row
+        for i in range(4):
+            x = -8.5 + i * 2.6
+            b.box_i(x, 0.0, -6.6, 1.5, 2.0, 0.9, (0.20, 0.44, 0.72))
+            b.box_i(x, 1.35, -6.14, 0.95, 0.55, 0.06, (0.55, 0.85, 0.95), emissive=0.9)
+            b.box_i(x, 0.6, -6.14, 0.95, 0.25, 0.06, (0.15, 0.17, 0.2))
+        # gates
+        for i in range(3):
+            x = 5.0 + i * 3.2
+            b.box_i(x, 0.0, -6.4, 0.5, 1.15, 1.9, (0.35, 0.38, 0.42))
+            b.box_i(x + 1.4, 0.0, -6.4, 0.25, 1.15, 1.9, (0.35, 0.38, 0.42))
+            b.box_i(x + 0.7, 1.0, -6.4, 1.2, 0.12, 0.14, (0.15, 0.85, 0.55), emissive=0.8)
+        # pillars
+        for x in (-11.0, -3.0, 6.0, 14.0):
+            b.box_i(x, 0.0, 3.0, 1.0, h, 1.0, (0.72, 0.73, 0.74))
+        # stairs down (west side)
+        for i in range(7):
+            b.box_i(-13.0, -0.0 - i * 0.32, 1.0 + i * 0.62, 6.0, 0.32, 0.7, (0.55, 0.57, 0.60))
+        b.box_i(-13.0, -2.4, 6.4, 6.4, 0.4, 3.4, (0.30, 0.31, 0.34))
+        b.box_i(-13.0, 2.2, 5.6, 6.0, 0.18, 0.5, (0.95, 0.85, 0.45), emissive=0.7)
+        # elevator
+        b.box_i(12.0, 0.0, 4.0, 2.6, 3.4, 2.6, (0.62, 0.64, 0.68))
+        b.box_i(12.0, 1.4, 5.35, 1.6, 1.2, 0.08, (0.55, 0.65, 0.7), emissive=0.5)
+        # exit to street
+        b.box_i(0.0, 0.0, d * 0.5 - 0.06, 5.0, 3.6, 0.1, (0.10, 0.13, 0.17))
+        b.box_i(0.0, 3.6, d * 0.5 - 0.3, 6.4, 0.6, 0.4, (0.15, 0.35, 0.65), emissive=0.6)
+        # line map board
+        b.box_i(7.0, 1.4, d * 0.5 - 0.3, 7.0, 2.2, 0.1, (0.94, 0.94, 0.92), emissive=0.35)
+        # station name strips
+        b.box_i(-6.0, 3.5, -d * 0.5 + 0.2, 10.0, 0.8, 0.08, (0.12, 0.30, 0.60), emissive=0.5)
+        self.spawn = (0.0, 0.0, 3.2)
+        self.spawn_yaw = math.pi
+        self.add_exit(0.0, d * 0.5 - 1.2, "回到街道")
+        self.add_point(-8.5, -5.2, 2.2, "自动售票机 · 买票 ($1)", "metro_ticket")
+        self.add_point(8.9, -5.0, 2.4, "闸机 · 刷票进站", "metro_gate")
+        self.add_point(-13.0, 4.2, 2.6, "楼梯 · 下到站台", "metro_stairs", to="platform")
+        self.add_point(12.0, 5.4, 2.2, "电梯 · 下到站台", "metro_stairs", to="platform")
+        self.add_point(7.0, 7.4, 2.2, "线路图 · 查看1号线", "metro_map")
+        self.npcs.append({"x": 2.5, "z": -3.0, "yaw": -1.2, "skin": (0.80, 0.62, 0.5),
+                          "shirt": (0.25, 0.42, 0.62), "pants": (0.2, 0.2, 0.24), "hair": (0.1, 0.09, 0.08)})
+
+
+class StationPlatform(Interior):
+    kind = "platform"
+
+    def __init__(self, gfx, station, line=1):
+        self.station = station
+        self.line = line
+        sname = station if isinstance(station, str) else station.name
+        self.title = f"{sname} · {line}号线站台"
+        super().__init__(gfx)
+
+    def build(self):
+        st = self.station
+        b = self.builder
+        w, d, h = 120.0, 20.0, 5.0
+        # platform floor
+        b.road_i(0, 0.02, 0, w, d, 0, 1, 1, 1.0)
+        # walls / tunnel
+        b.box_i(0, 0.0, -d * 0.5, w, h, 0.3, (0.55, 0.56, 0.58))
+        b.box_i(0, 0.0, d * 0.5, w, h, 0.3, (0.28, 0.30, 0.34))
+        b.box_i(0, h, 0, w, 0.2, d, (0.30, 0.31, 0.33))
+        # pillars
+        for i in range(6):
+            x = -45 + i * 18
+            b.box_i(x, 0.0, 4.5, 1.0, h, 1.0, (0.66, 0.67, 0.68))
+        # trackspit (lower)
+        b.box_i(0, -0.7, -6.4, w, 0.3, 6.4, (0.16, 0.17, 0.19))
+        for side in (-1, 1):
+            b.box_i(0, -0.55, -4.6 + side * 0.8, w, 0.16, 0.18, (0.55, 0.55, 0.58))
+        # platform edge safety line
+        b.road_i(0, 0.05, -2.6, w, 0.35, 0, 1, 2, 2.0)
+        # station name boards hanging
+        for x in (-30, 0, 30):
+            b.box_i(x, 3.6, 1.0, 9.0, 1.0, 0.12, (0.12, 0.30, 0.60), emissive=0.55)
+        # benches
+        for x in (-16, 0, 16):
+            b.box_i(x, 0.5, 6.0, 4.0, 0.15, 0.8, (0.45, 0.33, 0.22))
+            b.box_i(x, 0.0, 6.0, 4.0, 0.5, 0.6, (0.25, 0.26, 0.28))
+        # next-train display
+        b.box_i(0, 2.2, 8.0, 6.0, 1.2, 0.12, (0.08, 0.10, 0.14), emissive=0.2)
+        # stairs back up
+        for i in range(7):
+            b.box_i(-52.0, i * 0.32, -1.0, 6.0, 0.32, 0.7, (0.55, 0.57, 0.60))
+        b.box_i(-52.0, 2.3, -3.4, 6.0, 0.18, 0.5, (0.95, 0.85, 0.45), emissive=0.7)
+        # tracks glow
+        b.glow_i(0, 0.1, -4.0, w, 4.0, (0.6, 0.7, 1.0), 0.18)
+        self.spawn = (0.0, 0.0, 4.0)
+        self.spawn_yaw = math.pi * 0.5
+        self.add_point(-52.0, 1.6, 2.4, "楼梯 · 回到站厅", "metro_stairs", to="hall")
+        self.add_point(0.0, 7.4, 2.4, "出站 · 回到站厅", "metro_stairs", to="hall")
+        self.add_point(0.0, -1.4, 3.0, "等待列车 · 车门开启时可上车", "metro_wait")
+        self.add_point(10.0, 7.4, 2.4, "查看列车时刻", "metro_map")
+
+
+class TrainCar(Interior):
+    kind = "train"
+    title = "列车车厢"
+
+    def build(self):
+        b = self.builder
+        w, d, h = 22.0, 2.9, 2.6
+        # floor and ceiling
+        b.box_i(0, 0.0, 0, w, 0.12, d, (0.30, 0.32, 0.34))
+        b.box_i(0, h, 0, w, 0.12, d, (0.82, 0.83, 0.84))
+        # side walls with windows
+        for side in (-1, 1):
+            b.box_i(0, 0.0, side * d * 0.5, w, 1.0, 0.12, (0.72, 0.76, 0.8))
+            b.box_i(0, 1.0, side * d * 0.5, w, 1.3, 0.08, (0.14, 0.20, 0.26))
+            for i in range(7):
+                x = -8.5 + i * 2.8
+                b.box_i(x, 1.05, side * (d * 0.5 - 0.03), 1.9, 0.9, 0.05, (0.30, 0.45, 0.55), emissive=0.25)
+        # seats
+        for side in (-1, 1):
+            b.box_i(0, 0.45, side * 0.85, w * 0.86, 0.16, 0.9, (0.24, 0.42, 0.62))
+            b.box_i(0, 0.6, side * (d * 0.5 - 0.18), w * 0.86, 0.7, 0.16, (0.20, 0.38, 0.58))
+        # handrails and lights
+        for i in range(6):
+            b.box_i(-8 + i * 3.2, 2.0, 0, 0.08, 0.5, d * 0.6, (0.8, 0.8, 0.82))
+        for i in range(5):
+            b.box_i(-8 + i * 4.0, h - 0.12, 0, 2.4, 0.06, 0.5, (1.0, 0.95, 0.82), emissive=0.9)
+        self.spawn = (4.0, 0.0, 0.5)
+        self.spawn_yaw = math.pi * 0.5
+        self.add_point(-9.0, 0.0, 2.2, "车门", "train_door")
+
+
+class HomeInterior(Interior):
+    kind = "home"
+    title = "东河小区 · 我的家"
+
+    def build(self):
+        b = self.builder
+        w, d, h = 16.0, 12.0, 3.4
+        self.room(w, d, h, wall_col=(0.85, 0.82, 0.76), accent=(0.55, 0.42, 0.30))
+        # bed
+        b.box_i(-4.5, 0.0, -2.5, 3.0, 0.55, 6.0, (0.35, 0.30, 0.26))
+        b.box_i(-4.5, 0.55, -2.5, 2.8, 0.25, 5.7, (0.88, 0.86, 0.82))
+        b.box_i(-4.5, 0.75, -5.0, 2.2, 0.25, 1.2, (0.92, 0.92, 0.95))
+        # sofa
+        b.box_i(3.0, 0.0, -3.0, 5.0, 0.6, 2.0, (0.30, 0.38, 0.48))
+        b.box_i(3.0, 0.6, -3.8, 5.0, 0.8, 0.5, (0.34, 0.42, 0.52))
+        # table
+        b.box_i(3.0, 0.0, 0.0, 3.0, 0.7, 1.6, (0.42, 0.30, 0.20))
+        # kitchen counter
+        b.box_i(-6.0, 0.0, 3.6, 5.0, 0.95, 1.2, (0.80, 0.80, 0.78))
+        b.box_i(-6.0, 0.95, 3.6, 5.2, 0.1, 1.4, (0.35, 0.35, 0.37))
+        # tv
+        b.box_i(4.5, 1.1, 4.0, 3.0, 1.7, 0.12, (0.08, 0.09, 0.12), emissive=0.3)
+        # door
+        b.box_i(0.0, 0.0, d * 0.5 - 0.06, 2.2, 2.8, 0.1, (0.25, 0.18, 0.12))
+        self.spawn = (0.0, 0.0, 4.4)
+        self.add_exit(0.0, d * 0.5 - 1.1, "出门")
+        self.add_point(-4.5, -0.6, 2.6, "睡觉（保存游戏）", "home_sleep")
+        self.add_point(-6.0, 2.4, 2.2, "冰箱 · 吃点东西", "home_food")
+
+
+def build_shop_scene(gfx, shop):
+    return ShopInterior(gfx, shop)
+
+
+def build_station_hall(gfx, station):
+    return StationHall(gfx, station)
+
+
+def build_platform(gfx, station):
+    return StationPlatform(gfx, station)
+
+
+def build_train(gfx):
+    return TrainCar(gfx)
+
+
+def build_home(gfx):
+    return HomeInterior(gfx)

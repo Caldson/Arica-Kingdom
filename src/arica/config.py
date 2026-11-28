@@ -1,0 +1,137 @@
+"""Static configuration: version, DLC catalogue, quality presets, balance."""
+from __future__ import annotations
+
+GAME_NAME = "Arica Kingdom"
+GAME_VERSION = "0.1.0v"
+GAME_PRICE_VTX = "750.00"
+SAVE_VERSION = 1
+
+# Map scale: the map data uses its own "map units" as given in the design document.
+# One map unit equals WORLD_SCALE metres in the 3D world.
+WORLD_SCALE = 3.0
+MAP_EXTENT = 2067.0  # half-size of the 154 km^2 territory in map units (12.4 km across)
+
+# The three graphics presets required by the design.
+QUALITY = {
+    # LOW: everything that can be turned off is off. 50 m bubble, half resolution,
+    # no shadows / bloom / light pools / reflections, sparse street furniture.
+    "low": {
+        "label": "低配",
+        "radius": 50.0,
+        "detail_radius": 50.0,
+        "render_scale": 0.5,
+        "bloom": False,
+        "glow": False,
+        "shadows": False,
+        "reflections": False,
+        "fog_density": 0.013,
+        "npc_radius": 50.0,
+        "npc_count": 5,
+        "fps_cap": 30,
+        "fov": 70.0,
+        "density": 0.35,
+        "lod": 0,
+        "shadow_size": 512,
+    },
+    # MEDIUM: balanced - keeps the city readable while shaving the expensive bits.
+    "medium": {
+        "label": "中配",
+        "radius": 100.0,
+        "detail_radius": 140.0,
+        "render_scale": 0.9,
+        "bloom": True,
+        "glow": True,
+        "shadows": True,
+        "reflections": True,
+        "fog_density": 0.0062,
+        "npc_radius": 100.0,
+        "npc_count": 22,
+        "fps_cap": 300,
+        "fov": 66.0,
+        "density": 0.8,
+        "lod": 1,
+        "shadow_size": 1024,
+    },
+    # HIGH: top tier - supersampled, 2 km draw, full detail, dense street life.
+    "high": {
+        "label": "顶配",
+        "radius": 2000.0,
+        "detail_radius": 480.0,
+        "render_scale": 1.3,
+        "bloom": True,
+        "glow": True,
+        "shadows": True,
+        "reflections": True,
+        "fog_density": 0.0011,
+        "npc_radius": 220.0,
+        "npc_count": 64,
+        "fps_cap": 0,
+        "fov": 64.0,
+        "density": 1.35,
+        "lod": 2,
+        "shadow_size": 2048,
+    },
+}
+
+DLC = {
+    "arica-kingdom-dlc-lighting-bundle": {
+        "name": "Arica Kingdom 光影同捆包",
+        "price": "200.00",
+        "original_price": "210.00",
+        "bundle": ["arica-kingdom-dlc-raytracing", "arica-kingdom-dlc-shadows"],
+        "where": "Vitual XRing 商店、游戏内",
+        "desc": "同捆包：包含光追与影子支持，比单独购买省 10.00 VTX。",
+    },
+    "arica-kingdom-dlc-raytracing": {
+        "name": "Arica Kingdom 光追",
+        "price": "200.00",
+        "original_price": "",
+        "where": "Vitual XRing 商店（同捆包、独立发售）、游戏内",
+        "desc": "实时反射与更高质量的光照。",
+    },
+    "arica-kingdom-dlc-shadows": {
+        "name": "Arica Kingdom 影子支持",
+        "price": "10.00",
+        "original_price": "",
+        "where": "Vitual XRing 商店（同捆包、独立发售）、游戏内",
+        "desc": "动态阴影与接触阴影。",
+    },
+    "arica-kingdom-dlc-resort-island": {
+        "name": "度假岛",
+        "price": "1000.00",
+        "original_price": "",
+        "where": "无",
+        "desc": "度假岛地图：海滩、酒店与游艇码头。（暂未上架）",
+    },
+    "arica-kingdom-dlc-metro-collection": {
+        "name": "地铁号线集合",
+        "price": "2250.00",
+        "original_price": "2500.00",
+        "bundle": [
+            "arica-kingdom-dlc-metro-2", "arica-kingdom-dlc-metro-3",
+            "arica-kingdom-dlc-metro-4", "arica-kingdom-dlc-metro-5",
+            "arica-kingdom-dlc-metro-6",
+        ],
+        "where": "无",
+        "desc": "2—6 号线全部地铁线路。（暂未上架）",
+    },
+    "arica-kingdom-dlc-metro-2": {"name": "2号线地铁", "price": "500.00", "original_price": "", "where": "无", "desc": "2号线地铁。"},
+    "arica-kingdom-dlc-metro-3": {"name": "3号线地铁", "price": "500.00", "original_price": "", "where": "无", "desc": "3号线地铁。"},
+    "arica-kingdom-dlc-metro-4": {"name": "4号线地铁", "price": "500.00", "original_price": "", "where": "无", "desc": "4号线地铁。"},
+    "arica-kingdom-dlc-metro-5": {"name": "5号线地铁", "price": "500.00", "original_price": "", "where": "无", "desc": "5号线地铁。"},
+    "arica-kingdom-dlc-metro-6": {"name": "6号线地铁", "price": "500.00", "original_price": "", "where": "无", "desc": "6号线地铁。"},
+}
+
+# Items whose "where" is "无" are implemented as reserved content and cannot be bought.
+FOR_SALE = [k for k, v in DLC.items() if v["where"] != "无"]
+
+START_MONEY = 120.0
+START_HP = 100.0
+START_HUNGER = 100.0
+HOUSE_PRICE = 100.0
+METRO_FARE = 1.0
+BIKE_RATE_PER_MIN = 1.5
+CASHIER_PAY = 10.0
+CASHIER_MINUTES = 5
+PROMOTER_PAY = 5.0
+PROMOTER_MINUTES = 5
