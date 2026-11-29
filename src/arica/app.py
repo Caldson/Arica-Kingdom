@@ -784,7 +784,11 @@ class GameApp(mglw.WindowConfig):
             if self.vehicle:
                 self.riding = not self.riding
                 p = self.player
-                p.vehicle_speed = self.vehicle["speed"] if self.riding else 0.0
+                if self.riding:
+                    _cols = self.colliders_at(p.pos)
+                    _sx, _sz = self._safe_arrival(p.pos[0], p.pos[2], _cols, radius=0.6)
+                    p.pos[0], p.pos[2] = _sx, _sz
+                self.player.vehicle_speed = self.vehicle["speed"] if self.riding else 0.0
                 self.toast = ("上车：" + self.vehicle["name"]) if self.riding else "下车"
                 self.toast_timer = 1.8
         elif key == K.M and self.state == "play" and not self.screens.is_open():
@@ -1544,6 +1548,9 @@ class GameApp(mglw.WindowConfig):
         self.money = p.money
         self.vehicle = dict(veh)
         self.riding = True
+        _cols = self.colliders_at(p.pos)
+        _sx, _sz = self._safe_arrival(p.pos[0], p.pos[2], _cols, radius=0.6)
+        p.pos[0], p.pos[2] = _sx, _sz
         p.vehicle_speed = veh["speed"]
         self.toast = f"买下 {veh['name']} · 按 V 上/下车"
         self.toast_timer = 3.0
@@ -3162,6 +3169,8 @@ class GameApp(mglw.WindowConfig):
             if self.vehicle and getattr(self, "riding", False):
                 ui.text(f"电量 {self.vehicle_battery:.0f}%", bx + 210, by - 22, 11,
                         (0.55, 0.95, 0.75, 0.95), shadow=False)
+                ui.text(f"{getattr(self.player, 'vehicle_speed', 0):.1f} m/s", bx + 300, by - 22, 11,
+                        (1.0, 0.88, 0.55, 0.95), shadow=False)
             if getattr(self, "sprinting", False):
                 ui.text("助跑中", bx + 30, by - 22, 11, (0.55, 0.95, 1.0, 0.95), shadow=False)
             if self.prompt and self.state == "play" and not self.screens.is_open():
