@@ -10,6 +10,8 @@
 
 ## 运行与登录
 
+> **唯一的游戏程序：`dist\Arica Kingdom.exe`**（不要再找 dist_new / dist2，已删除）。桌面快捷方式 `Arica Kingdom 1.3.0` 指向它。
+
 直接双击 `Arica Kingdom.exe`。首次启动会解压运行库，可能需要几秒钟。
 
 **进入游戏前必须先登录 Vitual XRing 账号**：启动后输入 VTX 登录名与密码（Tab 切换输入框，Enter 登录）。
