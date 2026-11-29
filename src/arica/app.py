@@ -438,10 +438,16 @@ class GameApp(mglw.WindowConfig):
             library = []
             try:
                 me = api.me()
-                for entry in ((me.get("account") or {}).get("library") or []):
+                acc0 = me.get("account") or {}
+                for entry in (acc0.get("library") or []):
                     iid = entry.get("id") if isinstance(entry, dict) else entry
                     if iid:
                         library.append(str(iid))
+                for dev in (acc0.get("xosDevices") or []) + ([acc0.get("xos")] if acc0.get("xos") else []):
+                    if isinstance(dev, dict):
+                        pid = str(dev.get("productId") or "")
+                        if pid.startswith("arica-kingdom"):
+                            library.append(pid)
             except Exception:
                 library = []
             self.login["_result"] = ("ok", user, acct, data.get("token", ""), cloud, library)
@@ -1902,6 +1908,11 @@ class GameApp(mglw.WindowConfig):
                     iid = entry.get("id") if isinstance(entry, dict) else entry
                     if iid:
                         ids.append(str(iid))
+                for dev in (acc.get("xosDevices") or []) + ([acc.get("xos")] if acc.get("xos") else []):
+                    if isinstance(dev, dict):
+                        pid = str(dev.get("productId") or "")
+                        if pid.startswith("arica-kingdom"):
+                            ids.append(pid)
             except Exception as exc:
                 print("store sync error", exc)
             self._store_sync_ids = ids
