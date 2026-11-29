@@ -784,7 +784,7 @@ class City:
                     continue
                 length = seg_end - seg_start
                 mid = (seg_start + seg_end) * 0.5
-                self._road_sidewalk(b, seg_start, seg_end, wz, width, horizontal=True)
+
             else:
                 wx = W.W(road.coord)
                 width = W.W(road.width)
@@ -797,7 +797,7 @@ class City:
                 length = seg_end - seg_start
                 mid = (seg_start + seg_end) * 0.5
                 b.road_i(wx, y, mid, width, length, 0, lanes, 0, road.coord * 0.1)
-                self._road_sidewalk(b, seg_start, seg_end, wx, width, horizontal=False)
+
             # street furniture
             self._street_furniture(b, road, x0, x1, z0, z1)
         # long approach roads to the recycling stations
@@ -916,9 +916,7 @@ class City:
                 e = min(W.W(road["b"]), z1)
                 if e - a < 1.0:
                     continue
-                b.road_i(wx, 0.025, (a + e) * 0.5, width, e - a, 0, 2, 0, road["coord"])
-                b.road_i(wx + width * 0.5 + 2.0, 0.15, (a + e) * 0.5, 3.0, e - a, 0, 1, 1, 1.0)
-                b.road_i(wx - width * 0.5 - 2.0, 0.15, (a + e) * 0.5, 3.0, e - a, 0, 1, 1, 1.0)
+
                 step = 140.0
                 k0 = int(a // step)
                 k1 = int(e // step) + 1
