@@ -103,6 +103,9 @@ class GameApp(mglw.WindowConfig):
         self.house_owned = False
         self.house_name = ""
         self.vehicle_battery = 100.0
+        self._probe_d = 0.0
+        self._probe_t = 0.0
+        self._probe_ms = 0.0
         self.property_target = "东河小区"
         self.ticket = False
         self.bike = None
@@ -1988,6 +1991,12 @@ class GameApp(mglw.WindowConfig):
                 move_player(p, dt, fwd, strafe, sprint, jump, colliders)
                 if self.vehicle and getattr(self, "riding", False):
                     _d = math.hypot(p.pos[0] - _before[0], p.pos[2] - _before[1])
+                    self._probe_d += _d
+                    self._probe_t += dt
+                    if self._probe_t >= 1.0:
+                        self._probe_ms = self._probe_d / self._probe_t
+                        self._probe_d = 0.0
+                        self._probe_t = 0.0
                     self.vehicle_battery = max(0.0, self.vehicle_battery - _d * 0.002)
                     if self.vehicle_battery <= 0.0:
                         self.riding = False
@@ -2240,6 +2249,9 @@ class GameApp(mglw.WindowConfig):
                 self.player.money -= 5.0
                 self.money = self.player.money
                 self.vehicle_battery = 100.0
+        self._probe_d = 0.0
+        self._probe_t = 0.0
+        self._probe_ms = 0.0
                 self._write_save(silent=True)
                 self.toast = "充电完成 · 电量 100%（-$5.00）"
             else:
@@ -3051,7 +3063,7 @@ class GameApp(mglw.WindowConfig):
         if self.help:
             self.draw_help()
         if self.debug_ui:
-            ui.text(f"speed={getattr(self.player,'vehicle_speed',0):.1f} m/s  vehicle={self.vehicle.get('name') if self.vehicle else '-'}  riding={getattr(self,'riding',False)}",
+            ui.text(f"实测={self._probe_ms:.1f} m/s  speed={getattr(self.player,'vehicle_speed',0):.1f} m/s  vehicle={self.vehicle.get('name') if self.vehicle else '-'}  riding={getattr(self,'riding',False)}",
                     20, h - 226, 11, (0.6, 1.0, 0.7, 0.95), shadow=False)
             px, py = int(self.fly_pos[0] / W.S), int(self.fly_pos[2] / W.S)
             ui.text(f"pos {px},{py}  chunks {len(self.visible_chunks)}  mode {self.mode}  dlc {len(self.owned_dlc)}",
