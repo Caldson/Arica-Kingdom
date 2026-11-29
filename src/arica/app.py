@@ -1463,8 +1463,10 @@ class GameApp(mglw.WindowConfig):
         self.aa_mode = "自动"
         self._save_return()
         self.screens.close()
+        from . import cities as _C
+        _counts = _C.district_counts(area)
         self._enter_room(interiors.build_district(self.gfx, f"{city_key}:{name}",
-                         f"{city['name']}·{name}", area, rural),
+                         f"{city['name']}·{name}", area, rural, _counts),
                          f"{city['name']} · {name} · {area} km²")
         self.state = "play"
         _pc = getattr(self.interior, "poi_counts", {})
@@ -3546,6 +3548,21 @@ class GameApp(mglw.WindowConfig):
                 ui.rect(gx, my + 30, 1, size - 44, (0.2, 0.28, 0.4, 0.6), 0)
                 ui.rect(mx + 10, gy, size - 20, 1, (0.2, 0.28, 0.4, 0.6), 0)
             ui.rect(mx + size / 2 - 4, my + size / 2 - 4, 8, 8, (1.0, 0.25, 0.25, 1.0), 3)
+            _pp = getattr(self.interior, "interactions", []) or []
+            _side = getattr(self.interior, "side", 1000.0)
+            _ps = (size / 2 - 8) / max(1.0, _side * 0.5)
+            _near = []
+            for _pt in _pp:
+                _px, _pz = _pt.get("x", 0.0), _pt.get("z", 0.0)
+                _dd = math.hypot(_px - p.pos[0], _pz - p.pos[2])
+                _near.append((_dd, _pt))
+            _near.sort(key=lambda t: t[0])
+            for _dd, _pt in _near[:14]:
+                _sx = mx + size / 2 + (_pt.get("x", 0.0) - p.pos[0]) * _ps
+                _sy = my + size / 2 - (_pt.get("z", 0.0) - p.pos[2]) * _ps
+                if mx + 4 < _sx < mx + size - 4 and my + 16 < _sy < my + size - 18:
+                    ui.rect(_sx - 1.5, _sy - 1.5, 3, 3, (0.95, 0.80, 0.35, 0.9), 1)
+                    ui.text(str(_pt.get("label", ""))[:10], _sx + 3, _sy - 3, 7, (0.85, 0.9, 1.0, 0.85), shadow=False)
             ui.text("地区地图", mx + 10, my + size - 16, 9, (0.7, 0.8, 0.95, 0.85), shadow=False)
             return
         mx = w - size - 16

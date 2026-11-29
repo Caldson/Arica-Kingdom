@@ -399,11 +399,12 @@ class SimpleShop:
 class DistrictInterior(Interior):
     kind = "district"
 
-    def __init__(self, gfx, key, name, area_km2, rural=False):
+    def __init__(self, gfx, key, name, area_km2, rural=False, counts=None):
         self.key = key
         self.dname = name
         self.area = area_km2
         self.rural = rural
+        self.counts = counts or {}
         self.title = f"{name} · {area_km2} km²"
         super().__init__(gfx)
 
@@ -451,10 +452,10 @@ class DistrictInterior(Interior):
             b.road_i(0, 0.03, off, side, 14.0, 0, lanes=2, kind=0, seed=i)
             b.road_i(off, 0.03, 0, 14.0, side, 1, lanes=2, kind=0, seed=i + 5)
         # ---- district POIs (scaled by area) ----
-        _n_nb = max(6, int(self.area * 0.6))
-        _n_school = max(1, int(self.area / 45))
-        _n_shop = max(4, int(self.area / 12))
-        _n_rec = max(3, int(self.area / 14))
+        _n_nb = self.counts.get("neighborhood", max(6, int(self.area * 0.6)))
+        _n_school = self.counts.get("school", max(1, int(self.area / 45)))
+        _n_shop = self.counts.get("shop", max(4, int(self.area / 12)))
+        _n_rec = self.counts.get("recycle", max(3, int(self.area / 14)))
         self.poi_counts = {"neighborhood": _n_nb, "school": _n_school,
                            "shop": _n_shop, "recycle": _n_rec}
         _span = side * 0.42
@@ -679,8 +680,8 @@ def build_train(gfx, line=1):
     return TrainCar(gfx, line)
 
 
-def build_district(gfx, key, name, area, rural=False):
-    return DistrictInterior(gfx, key, name, area, rural)
+def build_district(gfx, key, name, area, rural=False, counts=None):
+    return DistrictInterior(gfx, key, name, area, rural, counts)
 
 
 def build_plaza_mall(gfx):

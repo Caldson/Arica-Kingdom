@@ -32,3 +32,12 @@ def district_count():
 
 def total_area():
     return sum(a for c in CITIES.values() for _, a, _ in c["districts"])
+
+
+TOTAL_POIS = {"neighborhood": 9782, "school": 1267, "shop": 8723, "recycle": 17491}
+TOTAL_AREA = total_area()
+
+def district_counts(area):
+    if area <= 0:
+        return {k: 0 for k in TOTAL_POIS}
+    return {k: max(0, round(v * area / TOTAL_AREA)) for k, v in TOTAL_POIS.items()}
