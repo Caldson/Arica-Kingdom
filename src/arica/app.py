@@ -1268,6 +1268,27 @@ class GameApp(mglw.WindowConfig):
         self.toast_timer = 3.0
         self._write_save(silent=True)
 
+    def _enter_district(self, poi):
+        key = poi.data.get("district", "")
+        dlc = "arica-kingdom-dlc-district-" + key
+        if dlc not in self.owned_dlc and not self.grant_all:
+            self.toast = "该地区是 DLC 内容 · 购买后才能进入"
+            self.toast_timer = 3.0
+            self.screens.open(ui.dlc_screen(self))
+            self.state = "dlc"
+            return
+        meta = {
+            "sanzhe": ("伊吾市叁哲区", 127, False),
+            "yute": ("伊吾市雨特区", 138, False),
+            "larst-upper": ("伊吾市拉尔斯特上旗", 33, True),
+            "larst-lower": ("伊吾市拉尔斯特下旗", 25, True),
+        }.get(key, ("伊吾市扩展区", 100, False))
+        self._save_return()
+        self._enter_room(interiors.build_district(self.gfx, key, meta[0], meta[1], meta[2]),
+                         f"{meta[0]} · {meta[1]} km²")
+        self.toast = f"已进入 {meta[0]}（{meta[1]} km²）"
+        self.toast_timer = 3.0
+
     def _enter_plaza(self):
         self._save_return()
         self._enter_room(interiors.build_plaza_mall(self.gfx), "查尔特广场 · 商场")
@@ -1537,6 +1558,9 @@ class GameApp(mglw.WindowConfig):
                 radius = 7.0
             elif kind == "resort_dock":
                 z = z - W.W(poi.d) * 0.5 - 3.0
+                radius = 9.0
+            elif kind == "district_gate":
+                z = z - W.W(poi.d) * 0.5 - 2.0
                 radius = 9.0
             elif kind == "bus_stop":
                 z = z - W.W(poi.d) * 0.5 - 1.6
@@ -1979,6 +2003,7 @@ class GameApp(mglw.WindowConfig):
             "recycle": "[E] %s · 出售空瓶子" % best.name,
             "vehicle": "[E] %s · 购车" % best.name,
             "bus_stop": "[E] %s · 公交乘车" % best.name,
+            "district_gate": "[E] %s" % best.name,
             "resort_dock": "[E] %s · 登岛" % best.name,
         }
         if k == "compound":
@@ -2060,6 +2085,8 @@ class GameApp(mglw.WindowConfig):
         elif kind == "bus_stop":
             self.screens.open(ui.bus_screen(self))
             self.state = "bus"
+        elif kind == "district_gate":
+            self._enter_district(poi)
         elif kind == "resort_dock":
             self._enter_resort()
         elif kind == "bike":

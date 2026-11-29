@@ -713,6 +713,8 @@ class City:
         # buildings
         for item in self.buildings.get((cx, cz), ()):
             b.city.append(item)
+            wx, wz, wm, h, dm = item[0], item[2], item[3], item[4], item[5]
+            b.colliders.append((wx, wz, wm, dm, h))
         # roads intersected by this chunk
         for road in W.ROADS:
             y = ROAD_PRIORITY[road.kind]

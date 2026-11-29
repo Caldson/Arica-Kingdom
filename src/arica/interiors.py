@@ -378,6 +378,59 @@ class SimpleShop:
         self.goods = goods
 
 
+class DistrictInterior(Interior):
+    kind = "district"
+
+    def __init__(self, gfx, key, name, area_km2, rural=False):
+        self.key = key
+        self.dname = name
+        self.area = area_km2
+        self.rural = rural
+        self.title = f"{name} · {area_km2} km²"
+        super().__init__(gfx)
+
+    def build(self):
+        b = self.builder
+        side = math.sqrt(self.area) * 100.0
+        h = side * 0.5
+        self.room(side, side, 60.0, floor_col=(0.50, 0.56, 0.40) if self.rural else (0.44, 0.44, 0.46),
+                  wall_col=(0.55, 0.62, 0.45) if self.rural else (0.75, 0.75, 0.78),
+                  accent=(0.30, 0.55, 0.30))
+        if self.rural:
+            for i in range(40):
+                fx = -h + 60 + (i % 8) * (side / 8.5)
+                fz = -h + 60 + (i // 8) * (side / 5.5)
+                b.box_i(fx, 0.05, fz, side / 11, 0.12, side / 9,
+                        (0.62, 0.52, 0.30) if i % 2 else (0.42, 0.58, 0.30))
+            for i in range(16):
+                fx = -h + 80 + (i % 4) * (side / 4.5)
+                fz = -h + 120 + (i // 4) * (side / 4.5)
+                b.box_i(fx, 0.0, fz, 20.0, 8.0, 14.0, (0.86, 0.80, 0.68))
+                b.box_i(fx, 8.0, fz, 22.0, 2.0, 16.0, (0.62, 0.32, 0.24))
+            for i in range(6):
+                b.box_i(-h + 80 + i * (side / 6.5), 0.0, -h + 40, 12.0, 6.0, 10.0, (0.70, 0.66, 0.58))
+        else:
+            for gx in range(9):
+                for gz in range(9):
+                    bx = -h + 90 + gx * (side / 10.0)
+                    bz = -h + 90 + gz * (side / 10.0)
+                    if abs(bx) < 90 and abs(bz) < 90:
+                        continue
+                    hh = 12.0 + ((gx * 7 + gz * 5) % 9) * 4.0
+                    b.building(bx, bz, 26.0, hh, 20.0, 0.0,
+                               (0.80, 0.78, 0.72) if gx % 2 else (0.70, 0.76, 0.84), 0.5,
+                               seed=(gx * 13 + gz) * 1.7)
+        # roads
+        for i in range(5):
+            off = -h + 70 + i * (side / 5.5)
+            b.road_i(0, 0.03, off, side, 14.0, 0, lanes=2, kind=0, seed=i)
+            b.road_i(off, 0.03, 0, 14.0, side, 1, lanes=2, kind=0, seed=i + 5)
+        self.spawn = (0.0, 0.0, h - 70.0)
+        self.spawn_yaw = math.pi
+        self.add_exit(0.0, h - 30.0, "返回伊吾市")
+        self.add_point(0.0, h - 120.0, 30.0, f"{self.dname} · 游客中心", "district_info")
+
+
 class PlazaInterior(Interior):
     kind = "plaza_mall"
     title = "查尔特广场 · 商场"
@@ -567,6 +620,10 @@ def build_platform(gfx, station, train_state=None, line=1):
 
 def build_train(gfx, line=1):
     return TrainCar(gfx, line)
+
+
+def build_district(gfx, key, name, area, rural=False):
+    return DistrictInterior(gfx, key, name, area, rural)
 
 
 def build_plaza_mall(gfx):

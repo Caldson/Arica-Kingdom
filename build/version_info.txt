@@ -1,8 +1,8 @@
 # UTF-8
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(3, 0, 2, 0),
-    prodvers=(3, 0, 2, 0),
+    filevers=(3, 1, 0, 0),
+    prodvers=(3, 1, 0, 0),
     mask=0x3f,
     flags=0x0,
     OS=0x40004,
@@ -15,12 +15,12 @@ VSVersionInfo(
       StringTable('080404b0', [
         StringStruct('CompanyName', 'XRing Studios'),
         StringStruct('FileDescription', 'Arica Kingdom - 自由3D第三人称城市生存游戏'),
-        StringStruct('FileVersion', '3.0.2.0'),
+        StringStruct('FileVersion', '3.1.0.0'),
         StringStruct('InternalName', 'AricaKingdom'),
         StringStruct('LegalCopyright', 'Copyright (C) 2026 XRing Studios'),
         StringStruct('OriginalFilename', 'Arica Kingdom.exe'),
         StringStruct('ProductName', 'Arica Kingdom'),
-        StringStruct('ProductVersion', '3.0.2v')
+        StringStruct('ProductVersion', '3.1.0v')
       ])
     ]),
     VarFileInfo([VarStruct('Translation', [2052, 1200])])
