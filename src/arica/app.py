@@ -1976,6 +1976,13 @@ class GameApp(mglw.WindowConfig):
         jump = K.SPACE in self.keys
         colliders = self.colliders_at(p.pos)
         if self.state == "play" and not self.screens.is_open():
+            if self.vehicle and getattr(self, "riding", False):
+                try:
+                    self.player.vehicle_speed = float(self.vehicle.get("speed", 1.0))
+                except Exception:
+                    self.player.vehicle_speed = 1.0
+            elif self.taxi_ride is None and not self.bus_ride:
+                self.player.vehicle_speed = 0.0
             if self.mode != "train" and self.taxi_ride is None:
                 _before = (p.pos[0], p.pos[2])
                 move_player(p, dt, fwd, strafe, sprint, jump, colliders)
@@ -3044,6 +3051,8 @@ class GameApp(mglw.WindowConfig):
         if self.help:
             self.draw_help()
         if self.debug_ui:
+            ui.text(f"speed={getattr(self.player,'vehicle_speed',0):.1f} m/s  vehicle={self.vehicle.get('name') if self.vehicle else '-'}  riding={getattr(self,'riding',False)}",
+                    20, h - 226, 11, (0.6, 1.0, 0.7, 0.95), shadow=False)
             px, py = int(self.fly_pos[0] / W.S), int(self.fly_pos[2] / W.S)
             ui.text(f"pos {px},{py}  chunks {len(self.visible_chunks)}  mode {self.mode}  dlc {len(self.owned_dlc)}",
                     18, h - 52, 12, (1, 1, 1, 0.8))
