@@ -64,6 +64,7 @@ def main():
     parser.add_argument("--close-test", action="store_true")
     parser.add_argument("--resort-test", action="store_true")
     parser.add_argument("--title-esc-test", action="store_true")
+    parser.add_argument("--taxi-test", action="store_true")
     args = parser.parse_args()
 
     app.CLI["preset"] = args.preset
@@ -116,6 +117,7 @@ def main():
     app.CLI["close_test"] = args.close_test
     app.CLI["resort_test"] = args.resort_test
     app.CLI["title_esc_test"] = args.title_esc_test
+    app.CLI["taxi_test"] = args.taxi_test
     print(f"{config.GAME_NAME} {config.GAME_VERSION}")
     app.run()
 

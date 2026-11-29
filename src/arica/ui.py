@@ -257,6 +257,17 @@ def topup_screen(app):
                   detail=f"当前余额：{bal_text} · 1 美元 = 0.05 VTX\n选择档位后会打开充值页，支付完成后游戏内会自动检测到账。")
 
 
+def taxi_screen(app):
+    p = app.player
+    near = sorted(W.POIS, key=lambda q: (W.W(q.x) - p.pos[0]) ** 2 + (W.W(q.z) - p.pos[2]) ** 2)[:12]
+    items = []
+    for poi in near:
+        items.append({"label": poi.name, "sub": "打车前往 · 按距离计价", "action": "taxi_start", "poi": poi})
+    items.append({"label": "关闭", "action": "close"})
+    return Screen("taxi", "打车", items, footer="↑↓ 选择   Enter 出发   Esc 关闭",
+                  detail="选择目的地；没有想要的？先在地图上搜索地点（M）。")
+
+
 def resort_screen(app):
     owned = "arica-kingdom-dlc-resort-island" in app.owned_dlc
     items = [
@@ -275,6 +286,7 @@ def phone_screen(app):
     items = [
         {"label": "电话", "sub": "拨打常用号码", "action": "phone_call"},
         {"label": "找职业", "sub": "查看可做的兼职", "action": "phone_jobs"},
+        {"label": "打车", "sub": "搜索/选择目的地，第一人称乘车", "action": "phone_taxi"},
         {"label": "APRICTRA度假岛", "sub": "门票 / 酒店 / 岛屿信息", "action": "phone_resort"},
         {"label": "外卖", "sub": "点外卖（需要有房）", "action": "phone_food"},
         {"label": "接外卖单", "sub": "配送 2 分钟，完成得 $6.00", "action": "phone_delivery"},

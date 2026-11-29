@@ -342,6 +342,18 @@ def build_plaza(b: Builder, poi):
     for i in range(5):
         b.box_i(x - w * 0.4 + i * w * 0.2, 0.0, z - d * 0.4, 0.35, 4.0, 0.35, (0.9, 0.9, 0.88))
     b.box_i(x, 4.0, z - d * 0.4, w * 0.85, 0.3, 3.0, (0.85, 0.85, 0.82))
+    # 100m+ tower with billboards
+    tx0, tz0 = x + w * 0.30, z + d * 0.34
+    b.building(tx0, tz0, 60.0, 128.0, 50.0, 0.0, (0.80, 0.84, 0.90), 0.55, seed=21.0)
+    ad_cols = [(0.95, 0.30, 0.25), (0.20, 0.55, 0.95), (0.98, 0.75, 0.20), (0.30, 0.85, 0.55)]
+    for i in range(4):
+        ay = 30.0 + i * 22.0
+        b.box_i(tx0, ay, tz0 - 25.4, 46.0, 12.0, 0.8, ad_cols[i], emissive=0.75)
+        b.box_i(tx0, ay + 2.0, tz0 - 25.8, 34.0, 1.2, 0.5, (1.0, 1.0, 1.0), emissive=0.9)
+        b.box_i(tx0, ay - 3.0, tz0 - 25.8, 24.0, 0.8, 0.5, (1.0, 1.0, 1.0), emissive=0.9)
+    for i in range(3):
+        ax = x - w * 0.35 + i * w * 0.33
+        b.box_i(ax, 27.0, z + d * 0.18 - d * 0.28, 22.0, 6.0, 0.6, ad_cols[i], emissive=0.7)
     # neon sign
     b.box_i(x, 12.0, z - d * 0.14 - 0.4, w * 0.3, 3.0, 0.4, (0.3, 0.9, 0.9), emissive=1.4)
     b.glow_i(x - w * 0.22, 0.2, z - d * 0.18, 26, 26, (0.95, 0.75, 0.55), 0.5)

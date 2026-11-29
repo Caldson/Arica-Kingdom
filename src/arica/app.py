@@ -157,6 +157,11 @@ class GameApp(mglw.WindowConfig):
         self._balance_running = False
         self._topup_pending = None
         self._topup_checked = 0.0
+        self.search_active = False
+        self.search_text = ""
+        self.search_results = []
+        self.taxi_dest = None
+        self.taxi_ride = None
         self.map_zoom = 1.0
         self.map_center = [0.0, 0.0]
         self._map_drag = None
@@ -603,6 +608,46 @@ class GameApp(mglw.WindowConfig):
 
     def _on_press(self, key):
         K = self.wnd.keys
+        if self.search_active:
+            if key == K.ESCAPE:
+                self.search_active = False
+            elif key == K.BACKSPACE:
+                self.search_text = self.search_text[:-1]
+                self._search_update()
+            elif key == K.ENTER:
+                self._search_choose()
+            return
+        if self.search_active:
+            if key == K.ESCAPE:
+                self.search_active = False
+            elif key == K.BACKSPACE:
+                self.search_text = self.search_text[:-1]
+                self._search_update()
+            elif key == K.ENTER:
+                self._search_choose()
+            return
+        if self.search_active:
+            pw2, ph2 = 560, 420
+            px2, py2 = w / 2 - pw2 / 2, h / 2 - ph2 / 2
+            ui.rect(0, 0, w, h, (0.01, 0.02, 0.04, 0.6))
+            ui.panel(px2, py2, pw2, ph2, (0.03, 0.04, 0.06, 0.97), 14)
+            ui.text("搜索地点（输入名称）", px2 + 24, py2 + 22, 20, (1.0, 0.92, 0.72, 1.0), bold=True, shadow=False)
+            ui.rect(px2 + 24, py2 + 60, pw2 - 48, 44, (0.06, 0.08, 0.12, 1.0), 8)
+            ui.text(self.search_text or "输入店名/站名/小区名…", px2 + 38, py2 + 72, 18,
+                    (0.9, 0.95, 1.0, 1.0) if self.search_text else (0.45, 0.5, 0.58, 1.0), shadow=False)
+            for i, poi in enumerate(self.search_results[:8]):
+                yy = py2 + 120 + i * 32
+                ui.text(poi.name, px2 + 30, yy, 15, (0.85, 0.9, 1.0, 1.0), shadow=False)
+                ui.text(f"({poi.x:.0f}, {poi.z:.0f})", px2 + pw2 - 130, yy, 12, (0.6, 0.7, 0.85, 0.9), shadow=False)
+            ui.text("Enter 选中   Esc 关闭", px2 + 24, py2 + ph2 - 30, 12, (0.6, 0.68, 0.8, 0.9), shadow=False)
+        if self.taxi_ride is not None:
+            ui.rect(0, h - 150, w, 150, (0.03, 0.035, 0.05, 0.92))
+            ui.rect(0, h - 150, w, 6, (0.2, 0.3, 0.45, 0.9))
+            ui.text("出租车 · 第一人称", w / 2, h - 132, 14, (0.85, 0.9, 1.0, 0.95), align="center", shadow=False)
+            ui.text(f"前往 {self.taxi_ride['name']} · {int(self.taxi_ride['left'] + 1)} 秒", w / 2, h - 110, 13,
+                    (0.7, 0.85, 1.0, 0.95), align="center", shadow=False)
+            for sx in (40, w - 40):
+                ui.rect(sx - 8, 120, 8, h - 280, (0.08, 0.1, 0.14, 0.9))
         if self.state == "worldmap":
             if key in (K.P, K.ESCAPE):
                 self.state = "play"
@@ -692,17 +737,16 @@ class GameApp(mglw.WindowConfig):
                 self.player.hunger = self.hunger
                 self._set_mouse(True)
         elif key == K.V:
-            if self.bus_ride:
-                left = max(0, int(self.bus_ride["left"] + 1))
-                ui.panel(w // 2 - 190, 96, 380, 34, (0.05, 0.07, 0.10, 0.82), 8)
-                ui.text(f"公交前往 {self.bus_ride['name']} · {left} 秒", w // 2, 105, 13,
-                        (0.85, 0.95, 1.0, 1.0), align="center", shadow=False)
             if self.vehicle:
                 self.riding = not self.riding
                 p = self.player
                 p.vehicle_speed = self.vehicle["speed"] if self.riding else 0.0
                 self.toast = ("上车：" + self.vehicle["name"]) if self.riding else "下车"
                 self.toast_timer = 1.8
+        elif key == K.M and self.state == "play" and not self.screens.is_open():
+            self.search_active = True
+            self.search_text = ""
+            self.search_results = []
         elif key == K.E and self.state == "play":
             if self.mode == "train" and self.train_ride:
                 if self.train_ride["phase"] == "dwell":
@@ -754,6 +798,12 @@ class GameApp(mglw.WindowConfig):
             pass
 
     def on_unicode_char_entered(self, char: str):
+        if self.search_active:
+            for ch in char:
+                if ord(ch) >= 32:
+                    self.search_text += ch
+            self._search_update()
+            return
         if self.state != "login" or self.login["busy"]:
             return
         for ch in char:
@@ -779,6 +829,37 @@ class GameApp(mglw.WindowConfig):
             self._pan_map(dx, dy)
 
     def on_mouse_position_event(self, x, y, dx, dy):
+        if self.search_active:
+            if key == K.ESCAPE:
+                self.search_active = False
+            elif key == K.BACKSPACE:
+                self.search_text = self.search_text[:-1]
+                self._search_update()
+            elif key == K.ENTER:
+                self._search_choose()
+            return
+        if self.search_active:
+            pw2, ph2 = 560, 420
+            px2, py2 = w / 2 - pw2 / 2, h / 2 - ph2 / 2
+            ui.rect(0, 0, w, h, (0.01, 0.02, 0.04, 0.6))
+            ui.panel(px2, py2, pw2, ph2, (0.03, 0.04, 0.06, 0.97), 14)
+            ui.text("搜索地点（输入名称）", px2 + 24, py2 + 22, 20, (1.0, 0.92, 0.72, 1.0), bold=True, shadow=False)
+            ui.rect(px2 + 24, py2 + 60, pw2 - 48, 44, (0.06, 0.08, 0.12, 1.0), 8)
+            ui.text(self.search_text or "输入店名/站名/小区名…", px2 + 38, py2 + 72, 18,
+                    (0.9, 0.95, 1.0, 1.0) if self.search_text else (0.45, 0.5, 0.58, 1.0), shadow=False)
+            for i, poi in enumerate(self.search_results[:8]):
+                yy = py2 + 120 + i * 32
+                ui.text(poi.name, px2 + 30, yy, 15, (0.85, 0.9, 1.0, 1.0), shadow=False)
+                ui.text(f"({poi.x:.0f}, {poi.z:.0f})", px2 + pw2 - 130, yy, 12, (0.6, 0.7, 0.85, 0.9), shadow=False)
+            ui.text("Enter 选中   Esc 关闭", px2 + 24, py2 + ph2 - 30, 12, (0.6, 0.68, 0.8, 0.9), shadow=False)
+        if self.taxi_ride is not None:
+            ui.rect(0, h - 150, w, 150, (0.03, 0.035, 0.05, 0.92))
+            ui.rect(0, h - 150, w, 6, (0.2, 0.3, 0.45, 0.9))
+            ui.text("出租车 · 第一人称", w / 2, h - 132, 14, (0.85, 0.9, 1.0, 0.95), align="center", shadow=False)
+            ui.text(f"前往 {self.taxi_ride['name']} · {int(self.taxi_ride['left'] + 1)} 秒", w / 2, h - 110, 13,
+                    (0.7, 0.85, 1.0, 0.95), align="center", shadow=False)
+            for sx in (40, w - 40):
+                ui.rect(sx - 8, 120, 8, h - 280, (0.08, 0.1, 0.14, 0.9))
         if self.state == "worldmap":
             if self._map_drag:
                 self._pan_map(dx, dy)
@@ -797,15 +878,108 @@ class GameApp(mglw.WindowConfig):
         return (sx / k - self.ui.off[0], sy / k - self.ui.off[1])
 
     def on_mouse_scroll_event(self, x_offset, y_offset):
+        if self.search_active:
+            if key == K.ESCAPE:
+                self.search_active = False
+            elif key == K.BACKSPACE:
+                self.search_text = self.search_text[:-1]
+                self._search_update()
+            elif key == K.ENTER:
+                self._search_choose()
+            return
+        if self.search_active:
+            pw2, ph2 = 560, 420
+            px2, py2 = w / 2 - pw2 / 2, h / 2 - ph2 / 2
+            ui.rect(0, 0, w, h, (0.01, 0.02, 0.04, 0.6))
+            ui.panel(px2, py2, pw2, ph2, (0.03, 0.04, 0.06, 0.97), 14)
+            ui.text("搜索地点（输入名称）", px2 + 24, py2 + 22, 20, (1.0, 0.92, 0.72, 1.0), bold=True, shadow=False)
+            ui.rect(px2 + 24, py2 + 60, pw2 - 48, 44, (0.06, 0.08, 0.12, 1.0), 8)
+            ui.text(self.search_text or "输入店名/站名/小区名…", px2 + 38, py2 + 72, 18,
+                    (0.9, 0.95, 1.0, 1.0) if self.search_text else (0.45, 0.5, 0.58, 1.0), shadow=False)
+            for i, poi in enumerate(self.search_results[:8]):
+                yy = py2 + 120 + i * 32
+                ui.text(poi.name, px2 + 30, yy, 15, (0.85, 0.9, 1.0, 1.0), shadow=False)
+                ui.text(f"({poi.x:.0f}, {poi.z:.0f})", px2 + pw2 - 130, yy, 12, (0.6, 0.7, 0.85, 0.9), shadow=False)
+            ui.text("Enter 选中   Esc 关闭", px2 + 24, py2 + ph2 - 30, 12, (0.6, 0.68, 0.8, 0.9), shadow=False)
+        if self.taxi_ride is not None:
+            ui.rect(0, h - 150, w, 150, (0.03, 0.035, 0.05, 0.92))
+            ui.rect(0, h - 150, w, 6, (0.2, 0.3, 0.45, 0.9))
+            ui.text("出租车 · 第一人称", w / 2, h - 132, 14, (0.85, 0.9, 1.0, 0.95), align="center", shadow=False)
+            ui.text(f"前往 {self.taxi_ride['name']} · {int(self.taxi_ride['left'] + 1)} 秒", w / 2, h - 110, 13,
+                    (0.7, 0.85, 1.0, 0.95), align="center", shadow=False)
+            for sx in (40, w - 40):
+                ui.rect(sx - 8, 120, 8, h - 280, (0.08, 0.1, 0.14, 0.9))
         if self.state == "worldmap":
             f = 1.18 if y_offset > 0 else 1 / 1.18
             self.map_zoom = max(0.4, min(12.0, self.map_zoom * f))
 
     def on_mouse_release_event(self, x, y, button):
+        if self.search_active:
+            if key == K.ESCAPE:
+                self.search_active = False
+            elif key == K.BACKSPACE:
+                self.search_text = self.search_text[:-1]
+                self._search_update()
+            elif key == K.ENTER:
+                self._search_choose()
+            return
+        if self.search_active:
+            pw2, ph2 = 560, 420
+            px2, py2 = w / 2 - pw2 / 2, h / 2 - ph2 / 2
+            ui.rect(0, 0, w, h, (0.01, 0.02, 0.04, 0.6))
+            ui.panel(px2, py2, pw2, ph2, (0.03, 0.04, 0.06, 0.97), 14)
+            ui.text("搜索地点（输入名称）", px2 + 24, py2 + 22, 20, (1.0, 0.92, 0.72, 1.0), bold=True, shadow=False)
+            ui.rect(px2 + 24, py2 + 60, pw2 - 48, 44, (0.06, 0.08, 0.12, 1.0), 8)
+            ui.text(self.search_text or "输入店名/站名/小区名…", px2 + 38, py2 + 72, 18,
+                    (0.9, 0.95, 1.0, 1.0) if self.search_text else (0.45, 0.5, 0.58, 1.0), shadow=False)
+            for i, poi in enumerate(self.search_results[:8]):
+                yy = py2 + 120 + i * 32
+                ui.text(poi.name, px2 + 30, yy, 15, (0.85, 0.9, 1.0, 1.0), shadow=False)
+                ui.text(f"({poi.x:.0f}, {poi.z:.0f})", px2 + pw2 - 130, yy, 12, (0.6, 0.7, 0.85, 0.9), shadow=False)
+            ui.text("Enter 选中   Esc 关闭", px2 + 24, py2 + ph2 - 30, 12, (0.6, 0.68, 0.8, 0.9), shadow=False)
+        if self.taxi_ride is not None:
+            ui.rect(0, h - 150, w, 150, (0.03, 0.035, 0.05, 0.92))
+            ui.rect(0, h - 150, w, 6, (0.2, 0.3, 0.45, 0.9))
+            ui.text("出租车 · 第一人称", w / 2, h - 132, 14, (0.85, 0.9, 1.0, 0.95), align="center", shadow=False)
+            ui.text(f"前往 {self.taxi_ride['name']} · {int(self.taxi_ride['left'] + 1)} 秒", w / 2, h - 110, 13,
+                    (0.7, 0.85, 1.0, 0.95), align="center", shadow=False)
+            for sx in (40, w - 40):
+                ui.rect(sx - 8, 120, 8, h - 280, (0.08, 0.1, 0.14, 0.9))
         if self.state == "worldmap":
             self._map_drag = False
 
     def on_mouse_press_event(self, x, y, button):
+        if self.search_active:
+            if key == K.ESCAPE:
+                self.search_active = False
+            elif key == K.BACKSPACE:
+                self.search_text = self.search_text[:-1]
+                self._search_update()
+            elif key == K.ENTER:
+                self._search_choose()
+            return
+        if self.search_active:
+            pw2, ph2 = 560, 420
+            px2, py2 = w / 2 - pw2 / 2, h / 2 - ph2 / 2
+            ui.rect(0, 0, w, h, (0.01, 0.02, 0.04, 0.6))
+            ui.panel(px2, py2, pw2, ph2, (0.03, 0.04, 0.06, 0.97), 14)
+            ui.text("搜索地点（输入名称）", px2 + 24, py2 + 22, 20, (1.0, 0.92, 0.72, 1.0), bold=True, shadow=False)
+            ui.rect(px2 + 24, py2 + 60, pw2 - 48, 44, (0.06, 0.08, 0.12, 1.0), 8)
+            ui.text(self.search_text or "输入店名/站名/小区名…", px2 + 38, py2 + 72, 18,
+                    (0.9, 0.95, 1.0, 1.0) if self.search_text else (0.45, 0.5, 0.58, 1.0), shadow=False)
+            for i, poi in enumerate(self.search_results[:8]):
+                yy = py2 + 120 + i * 32
+                ui.text(poi.name, px2 + 30, yy, 15, (0.85, 0.9, 1.0, 1.0), shadow=False)
+                ui.text(f"({poi.x:.0f}, {poi.z:.0f})", px2 + pw2 - 130, yy, 12, (0.6, 0.7, 0.85, 0.9), shadow=False)
+            ui.text("Enter 选中   Esc 关闭", px2 + 24, py2 + ph2 - 30, 12, (0.6, 0.68, 0.8, 0.9), shadow=False)
+        if self.taxi_ride is not None:
+            ui.rect(0, h - 150, w, 150, (0.03, 0.035, 0.05, 0.92))
+            ui.rect(0, h - 150, w, 6, (0.2, 0.3, 0.45, 0.9))
+            ui.text("出租车 · 第一人称", w / 2, h - 132, 14, (0.85, 0.9, 1.0, 0.95), align="center", shadow=False)
+            ui.text(f"前往 {self.taxi_ride['name']} · {int(self.taxi_ride['left'] + 1)} 秒", w / 2, h - 110, 13,
+                    (0.7, 0.85, 1.0, 0.95), align="center", shadow=False)
+            for sx in (40, w - 40):
+                ui.rect(sx - 8, 120, 8, h - 280, (0.08, 0.1, 0.14, 0.9))
         if self.state == "worldmap":
             if button == 1:
                 self._map_drag = True
@@ -914,6 +1088,11 @@ class GameApp(mglw.WindowConfig):
         elif action == "phone_jobs":
             self.screens.open(ui.job_screen(self, W.POI_BY_NAME.get("超市宣传员招募处·中央")))
             self.state = "job"
+        elif action == "phone_taxi":
+            self.screens.open(ui.taxi_screen(self))
+            self.state = "taxi"
+        elif action == "taxi_start":
+            self._start_taxi(item["poi"])
         elif action == "phone_resort":
             self.screens.open(ui.resort_screen(self))
             self.state = "resort"
@@ -1496,6 +1675,40 @@ class GameApp(mglw.WindowConfig):
         if np.linalg.norm(move) > 0:
             self.fly_pos += normalize(move) * speed * dt
 
+    def _search_update(self):
+        q = self.search_text.strip().lower()
+        if not q:
+            self.search_results = []
+            return
+        self.search_results = [p for p in W.POIS if q in p.name.lower()][:12]
+
+    def _search_choose(self):
+        if not self.search_results:
+            return
+        poi = self.search_results[0]
+        self.taxi_dest = poi
+        self.search_active = False
+        self.toast = f"已选：{poi.name}（地图坐标 {poi.x:.0f}, {poi.z:.0f}）"
+        self.toast_timer = 3.0
+
+    def _start_taxi(self, poi):
+        p = self.player
+        dest = (W.W(poi.x), W.W(poi.z))
+        dist = math.hypot(dest[0] - p.pos[0], dest[1] - p.pos[2])
+        cost = round(2.0 + dist * 0.01, 2)
+        if p.money < cost:
+            self.toast = f"打车需要 ${cost:.2f}，钱不够"
+            self.toast_timer = 2.0
+            return
+        p.money -= cost
+        self.money = p.money
+        self.taxi_ride = {"from": (p.pos[0], p.pos[2]), "to": dest, "left": max(3.0, min(30.0, dist / 14.0)),
+                          "total": max(3.0, min(30.0, dist / 14.0)), "name": poi.name, "cost": cost}
+        self.screens.close()
+        self.state = "play"
+        self.toast = f"已上车 · 前往 {poi.name}（${cost:.2f}）"
+        self.toast_timer = 2.6
+
     def update_play(self, dt):
         p = self.player
         if self._balance_result is not None:
@@ -1541,6 +1754,9 @@ class GameApp(mglw.WindowConfig):
                 self._on_press(self.wnd.keys.ESCAPE)
                 print("CLOSE after state", self.state, "playing", self.playing,
                       "screen", self.screens.is_open())
+        if CLI.get("taxi_test") and self.frames == 4:
+            _poi = sorted(W.POIS, key=lambda q: (W.W(q.x) - p.pos[0]) ** 2 + (W.W(q.z) - p.pos[2]) ** 2)[2]
+            self._start_taxi(_poi)
         if CLI.get("bus_test"):
             if self.frames == 5:
                 self._bus_ride(1)
@@ -1624,7 +1840,7 @@ class GameApp(mglw.WindowConfig):
         jump = K.SPACE in self.keys
         colliders = self.colliders_at(p.pos)
         if self.state == "play" and not self.screens.is_open():
-            if self.mode != "train":
+            if self.mode != "train" and self.taxi_ride is None:
                 move_player(p, dt, fwd, strafe, sprint, jump, colliders)
             drain = 2.4 if (sprint and fwd > 0) else 1.0
             p.hunger = max(0.0, p.hunger - dt * drain * 100.0 / (8 * 3600.0))
@@ -1670,6 +1886,18 @@ class GameApp(mglw.WindowConfig):
                     ride["phase"] = "move"
                     ride["left"] = metro_mod.RIDE_SECONDS
                     ride["display"] = nxt
+        if self.taxi_ride is not None:
+            ride = self.taxi_ride
+            ride["left"] -= dt
+            t = 1.0 - max(0.0, ride["left"]) / max(0.001, ride["total"])
+            p.pos[0] = ride["from"][0] + (ride["to"][0] - ride["from"][0]) * t
+            p.pos[2] = ride["from"][1] + (ride["to"][1] - ride["from"][1]) * t
+            p.pos[1] = 0.0
+            p.cam_yaw = math.atan2(ride["to"][0] - p.pos[0], ride["to"][1] - p.pos[2])
+            if ride["left"] <= 0:
+                self.toast = f"已到达 {ride['name']}"
+                self.toast_timer = 2.4
+                self.taxi_ride = None
         if self.mode == "city":
             self.traffic.update(dt, self.clock)
             if self.bus_ride is not None:
@@ -2421,6 +2649,59 @@ class GameApp(mglw.WindowConfig):
         ui = self.ui
         w, h = ui.w, ui.h
         ui.begin()
+        if self.search_active:
+            if key == K.ESCAPE:
+                self.search_active = False
+            elif key == K.BACKSPACE:
+                self.search_text = self.search_text[:-1]
+                self._search_update()
+            elif key == K.ENTER:
+                self._search_choose()
+            return
+        if self.search_active:
+            pw2, ph2 = 560, 420
+            px2, py2 = w / 2 - pw2 / 2, h / 2 - ph2 / 2
+            ui.rect(0, 0, w, h, (0.01, 0.02, 0.04, 0.6))
+            ui.panel(px2, py2, pw2, ph2, (0.03, 0.04, 0.06, 0.97), 14)
+            ui.text("搜索地点（输入名称）", px2 + 24, py2 + 22, 20, (1.0, 0.92, 0.72, 1.0), bold=True, shadow=False)
+            ui.rect(px2 + 24, py2 + 60, pw2 - 48, 44, (0.06, 0.08, 0.12, 1.0), 8)
+            ui.text(self.search_text or "输入店名/站名/小区名…", px2 + 38, py2 + 72, 18,
+                    (0.9, 0.95, 1.0, 1.0) if self.search_text else (0.45, 0.5, 0.58, 1.0), shadow=False)
+            for i, poi in enumerate(self.search_results[:8]):
+                yy = py2 + 120 + i * 32
+                ui.text(poi.name, px2 + 30, yy, 15, (0.85, 0.9, 1.0, 1.0), shadow=False)
+                ui.text(f"({poi.x:.0f}, {poi.z:.0f})", px2 + pw2 - 130, yy, 12, (0.6, 0.7, 0.85, 0.9), shadow=False)
+            ui.text("Enter 选中   Esc 关闭", px2 + 24, py2 + ph2 - 30, 12, (0.6, 0.68, 0.8, 0.9), shadow=False)
+        if self.taxi_ride is not None:
+            ui.rect(0, h - 150, w, 150, (0.03, 0.035, 0.05, 0.92))
+            ui.rect(0, h - 150, w, 6, (0.2, 0.3, 0.45, 0.9))
+            ui.text("出租车 · 第一人称", w / 2, h - 132, 14, (0.85, 0.9, 1.0, 0.95), align="center", shadow=False)
+            ui.text(f"前往 {self.taxi_ride['name']} · {int(self.taxi_ride['left'] + 1)} 秒", w / 2, h - 110, 13,
+                    (0.7, 0.85, 1.0, 0.95), align="center", shadow=False)
+            for sx in (40, w - 40):
+                ui.rect(sx - 8, 120, 8, h - 280, (0.08, 0.1, 0.14, 0.9))
+        if self.search_active:
+            pw2, ph2 = 560, 420
+            px2, py2 = w / 2 - pw2 / 2, h / 2 - ph2 / 2
+            ui.rect(0, 0, w, h, (0.01, 0.02, 0.04, 0.6))
+            ui.panel(px2, py2, pw2, ph2, (0.03, 0.04, 0.06, 0.97), 14)
+            ui.text("搜索地点（输入名称）", px2 + 24, py2 + 22, 20, (1.0, 0.92, 0.72, 1.0), bold=True, shadow=False)
+            ui.rect(px2 + 24, py2 + 60, pw2 - 48, 44, (0.06, 0.08, 0.12, 1.0), 8)
+            ui.text(self.search_text or "输入店名/站名/小区名…", px2 + 38, py2 + 72, 18,
+                    (0.9, 0.95, 1.0, 1.0) if self.search_text else (0.45, 0.5, 0.58, 1.0), shadow=False)
+            for i, poi in enumerate(self.search_results[:8]):
+                yy = py2 + 120 + i * 32
+                ui.text(poi.name, px2 + 30, yy, 15, (0.85, 0.9, 1.0, 1.0), shadow=False)
+                ui.text(f"({poi.x:.0f}, {poi.z:.0f})", px2 + pw2 - 130, yy, 12, (0.6, 0.7, 0.85, 0.9), shadow=False)
+            ui.text("Enter 选中   Esc 关闭", px2 + 24, py2 + ph2 - 30, 12, (0.6, 0.68, 0.8, 0.9), shadow=False)
+        if self.taxi_ride is not None:
+            ui.rect(0, h - 150, w, 150, (0.03, 0.035, 0.05, 0.92))
+            ui.rect(0, h - 150, w, 6, (0.2, 0.3, 0.45, 0.9))
+            ui.text("出租车 · 第一人称", w / 2, h - 132, 14, (0.85, 0.9, 1.0, 0.95), align="center", shadow=False)
+            ui.text(f"前往 {self.taxi_ride['name']} · {int(self.taxi_ride['left'] + 1)} 秒", w / 2, h - 110, 13,
+                    (0.7, 0.85, 1.0, 0.95), align="center", shadow=False)
+            for sx in (40, w - 40):
+                ui.rect(sx - 8, 120, 8, h - 280, (0.08, 0.1, 0.14, 0.9))
         if self.state == "worldmap":
             self.draw_worldmap(ui, w, h)
             return
@@ -2595,6 +2876,11 @@ class GameApp(mglw.WindowConfig):
         self._balance_running = False
         self._topup_pending = None
         self._topup_checked = 0.0
+        self.search_active = False
+        self.search_text = ""
+        self.search_results = []
+        self.taxi_dest = None
+        self.taxi_ride = None
         self.map_zoom = 1.0
         self.map_center = [0.0, 0.0]
         self.state = "worldmap"
@@ -2836,6 +3122,35 @@ class GameApp(mglw.WindowConfig):
             dx, dz = bx - px, bz - pz
             if math.hypot(dx, dz) <= radius_m:
                 ui.rect(cx + dx * scale - 1, cy - dz * scale - 1, 2, 2, (0.95, 0.75, 0.25, 0.8), 0)
+
+        # metro tracks of every line
+        for _ln, _info in W.ALL_LINES.items():
+            _raw = _info.get("track") or []
+            if _raw and not isinstance(_raw[0], (list, tuple)):
+                _track = [(_raw[_i], _raw[_i + 1]) for _i in range(0, len(_raw) - 1, 2)]
+            else:
+                _track = _raw
+            for _i in range(len(_track) - 1):
+                x1, z1 = W.W(_track[_i][0]), W.W(_track[_i][1])
+                x2, z2 = W.W(_track[_i + 1][0]), W.W(_track[_i + 1][1])
+                if abs(z1 - pz) > radius_m * 2 and abs(z2 - pz) > radius_m * 2:
+                    continue
+                ui.line(cx + (x1 - px) * scale, cy - (z1 - pz) * scale,
+                        cx + (x2 - px) * scale, cy - (z2 - pz) * scale, 1.5, (0.35, 0.62, 1.0, 0.5))
+
+        # names of nearby places
+        _near = []
+        for _poi in W.POIS:
+            _wx, _wz = W.W(_poi.x), W.W(_poi.z)
+            _d = math.hypot(_wx - px, _wz - pz)
+            if _d < radius_m:
+                _near.append((_d, _poi))
+        _near.sort(key=lambda t: t[0])
+        for _d, _poi in _near[:22]:
+            _sx = cx + (W.W(_poi.x) - px) * scale
+            _sy = cy - (W.W(_poi.z) - pz) * scale
+            if mx + 4 < _sx < mx + size - 4 and my + 4 < _sy < my + size - 4:
+                ui.text(_poi.name, _sx + 3, _sy - 4, 7, (0.85, 0.9, 1.0, 0.8), shadow=False)
 
         # player arrow (dot + heading tick)
         ui.rect(cx - 4, cy - 4, 8, 8, (1.0, 0.25, 0.25, 1.0), 3)
