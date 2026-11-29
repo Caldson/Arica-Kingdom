@@ -3224,8 +3224,7 @@ class GameApp(mglw.WindowConfig):
         ]
         for i, (col, label) in enumerate(legend):
             yy = ly + 20 + i * 19
-            ui.line(lx + 2, yy + 5, lx + 16, yy + 5, 12, (*col, 1.0))
-            ui.text(label, lx + 22, yy - 3, 11, (0.82, 0.88, 0.98, 1.0), shadow=False)
+            ui.text("● " + label, lx, yy - 3, 12, (*col, 1.0), shadow=False)
         mp = self.player.map_pos
         ui.text("当前位置  x=%.0f  z=%.0f    视野中心 (%.0f, %.0f)" % (
             mp[0], mp[1], cx / W.S, cz / W.S), 56, 674, 12, (0.72, 0.82, 0.94, 0.95), shadow=False)
