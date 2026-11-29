@@ -66,6 +66,8 @@ def main():
     parser.add_argument("--title-esc-test", action="store_true")
     parser.add_argument("--taxi-test", action="store_true")
     parser.add_argument("--speed-test", action="store_true")
+    parser.add_argument("--gui-scale", type=float, default=0.0)
+    parser.add_argument("--font-scale", type=float, default=0.0)
     args = parser.parse_args()
 
     app.CLI["preset"] = args.preset
@@ -120,6 +122,8 @@ def main():
     app.CLI["title_esc_test"] = args.title_esc_test
     app.CLI["taxi_test"] = args.taxi_test
     app.CLI["speed_test"] = args.speed_test
+    app.CLI["gui_scale"] = args.gui_scale
+    app.CLI["font_scale"] = args.font_scale
     print(f"{config.GAME_NAME} {config.GAME_VERSION}")
     app.run()
 

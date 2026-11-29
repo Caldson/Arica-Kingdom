@@ -77,6 +77,10 @@ class GameApp(mglw.WindowConfig):
         fw, fh = self._fb_size()
         self.gfx = Gfx(self.ctx, fw, fh)
         self.ui = UIRenderer(self.gfx)
+        if CLI.get("gui_scale"):
+            self.ui.set_gui_scale(float(CLI["gui_scale"]))
+        if CLI.get("font_scale"):
+            self.ui.set_font_scale(float(CLI["font_scale"]))
         self.ui.resize(fw, fh)
         self.clock = systems.Clock()
         self.weather = systems.Weather()
@@ -1193,11 +1197,8 @@ class GameApp(mglw.WindowConfig):
             self.fps_cap = _c[_i]
             self.screens.open(ui.settings_screen(self))
         elif action == "toggle_fullscreen":
-            self.fullscreen = not self.fullscreen
-            try:
-                self.wnd.fullscreen = self.fullscreen
-            except Exception:
-                pass
+            self._toggle_fullscreen()
+            self.fullscreen = bool(getattr(self.wnd, "fullscreen", False))
             self.screens.open(ui.settings_screen(self))
         elif action == "cycle_quality":
             _order = ["low", "medium", "high"]
