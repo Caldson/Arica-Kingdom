@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 GAME_NAME = "Arica Kingdom"
-GAME_VERSION = "3.2.0v"
+GAME_VERSION = "3.3.0v"
 GAME_PRICE_VTX = "750.00"
 SAVE_VERSION = 3
 

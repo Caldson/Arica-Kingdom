@@ -607,6 +607,7 @@ class City:
     def __init__(self, gfx):
         self.gfx = gfx
         self.chunks = {}
+        self.road_entry = self._build_global_roads()
         self.landmarks = []
         self.buildings = BUILDING_BUCKETS
         self._build_landmarks()
@@ -715,6 +716,23 @@ class City:
             b.city.append(item)
             wx, wz, wm, h, dm = item[0], item[2], item[3], item[4], item[5]
             b.colliders.append((wx, wz, wm, dm, h))
+            # 3.3.0 building detail: parapet, water tank, AC units, roof edge
+            if h > 8:
+                pr = 0.55
+                pc = (0.62, 0.60, 0.56)
+                b.box_i(wx, h, wz + dm * 0.5 - 0.3, wm, 0.9, 0.6, pc)
+                b.box_i(wx, h, wz - dm * 0.5 + 0.3, wm, 0.9, 0.6, pc)
+                b.box_i(wx + wm * 0.5 - 0.3, h, wz, 0.6, 0.9, dm, pc)
+                b.box_i(wx - wm * 0.5 + 0.3, h, wz, 0.6, 0.9, dm, pc)
+                rng = random.Random(int(item[11] * 1000) & 0xFFFF)
+                if rng.random() < 0.55:
+                    b.cyl_i(wx + rng.uniform(-wm * 0.2, wm * 0.2), h + 1.6,
+                            wz + rng.uniform(-dm * 0.2, dm * 0.2),
+                            2.2, 3.2, 2.2, (0.72, 0.72, 0.74))
+                for _k in range(2):
+                    b.box_i(wx + rng.uniform(-wm * 0.3, wm * 0.3), h + 0.55,
+                            wz + rng.uniform(-dm * 0.3, dm * 0.3),
+                            1.6, 1.1, 1.4, (0.55, 0.57, 0.60))
         # roads intersected by this chunk
         for road in W.ROADS:
             y = ROAD_PRIORITY[road.kind]
@@ -730,7 +748,6 @@ class City:
                     continue
                 length = seg_end - seg_start
                 mid = (seg_start + seg_end) * 0.5
-                b.road_i(mid, y, wz, length, width, 0, lanes, 0, road.coord * 0.1)
                 self._road_sidewalk(b, seg_start, seg_end, wz, width, horizontal=True)
             else:
                 wx = W.W(road.coord)
@@ -888,6 +905,41 @@ class City:
                     (0.20, 0.40, 0.20))
 
     # ---- GPU chunks
+    def _build_global_roads(self):
+        b = Builder()
+        for road in W.ROADS:
+            y = ROAD_PRIORITY.get(road.kind, 0.03)
+            width = W.W(road.width)
+            if road.axis == "x":
+                wz = W.W(road.coord)
+                a, e = W.W(road.a), W.W(road.b)
+                mid, ln = (a + e) * 0.5, abs(e - a)
+                b.road_i(mid, y, wz, ln, width, 0, road.lanes, 0, road.coord * 0.1)
+                b.road_i(mid, 0.15, wz + width * 0.5 + 2.0, ln, 3.0, 0, 1, 1, 1.0)
+                b.road_i(mid, 0.15, wz - width * 0.5 - 2.0, ln, 3.0, 0, 1, 1, 1.0)
+            else:
+                wx = W.W(road.coord)
+                a, e = W.W(road.a), W.W(road.b)
+                mid, ln = (a + e) * 0.5, abs(e - a)
+                b.road_i(wx, y, mid, width, ln, 0, road.lanes, 1, road.coord * 0.1)
+                b.road_i(wx + width * 0.5 + 2.0, 0.15, mid, 3.0, ln, 0, 1, 1, 1.0)
+                b.road_i(wx - width * 0.5 - 2.0, 0.15, mid, 3.0, ln, 0, 1, 1, 1.0)
+        for road in getattr(W, "ACCESS_ROADS", ()):
+            width = W.W(road["width"])
+            if road["axis"] == "x":
+                wz = W.W(road["coord"]); a, e = W.W(road["a"]), W.W(road["b"])
+                b.road_i((a + e) * 0.5, 0.02, wz, abs(e - a), width, 0, 2, 0, 0.0)
+            else:
+                wx = W.W(road["coord"]); a, e = W.W(road["a"]), W.W(road["b"])
+                b.road_i(wx, 0.02, (a + e) * 0.5, width, abs(e - a), 0, 2, 1, 0.0)
+        arrays = b.arrays()
+        data = arrays.get("road")
+        if data is None or len(data) == 0:
+            return None
+        prog, geom, fmt, attrs, gf, ga = self._type_spec("road")
+        vao, ibo, n = self.gfx.make_vao(prog, geom, data.tobytes(), len(data), fmt, attrs, gf, ga)
+        return (vao, ibo, n, geom)
+
     def build_chunk(self, cx, cz):
         chunk = Chunk(cx * 64.0 + 32.0, cz * 64.0 + 32.0)
         arrays, colliders = self.chunk_arrays(cx, cz)
@@ -938,6 +990,8 @@ class City:
                 entry = chunk.vaos.get(key)
                 if entry is not None:
                     gfx.draw_inst(entry[0], entry[3], entry[2])
+            if key == "road" and getattr(self, "road_entry", None) is not None:
+                gfx.draw_inst(self.road_entry[0], self.road_entry[3], self.road_entry[2])
             for lm in landmarks:
                 entry = lm["vaos"].get(key) if lm.get("vaos") else None
                 if entry is not None:
