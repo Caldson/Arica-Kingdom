@@ -134,9 +134,35 @@ SHOP_SPECS = [
 
 SUPERMARKETS = {"老陈超市", "好邻居生鲜", "东河超市", "湖畔超市", "查尔特百货", "四季生鲜", "中央商场"}
 
+SHOPS_HEAD = True
 SHOPS = [ShopDef(n, k, x, z, w, d, yaw, n in SUPERMARKETS, c, GOODS[k]) for (n, k, x, z, w, d, yaw, c) in SHOP_SPECS]
 assert len(SHOPS) == 33
 assert len([s for s in SHOPS if s.supermarket]) == 7
+
+
+SHOPS[0].goods.append(("手机", 100.0, 0, "phone"))
+SHOPS[2].goods.append(("手机", 100.0, 0, "phone"))
+
+# every shop stocks the same catalogue (1.2.0)
+STANDARD_GOODS = [
+    ("矿泉水", 2.0, 2, "drink"),
+    ("面包", 3.0, 10, "food"),
+    ("能量饮料", 5.0, 4, "drink"),
+    ("苹果", 2.0, 8, "food"),
+    ("牛肉面", 6.0, 18, "food"),
+    ("手电筒", 8.0, 0, "tool"),
+    ("鲜花", 10.0, 0, "gift"),
+    ("手机", 100.0, 0, "phone"),
+]
+for _shop in SHOPS:
+    _shop.goods = list(STANDARD_GOODS)
+
+BUS_STOPS = [
+    ("伊甸路·市中心站", 8, 2), ("中央公园站", -40, 18), ("东河小区站", 52, 12),
+    ("三奇站北站", 96, -26), ("伊甸路站东站", 104, 44), ("五区站公交站", 96, 112),
+    ("北海道景区站", 150, 128), ("大学城站", 132, 210), ("湖畔家园站", -140, 96),
+    ("东环站公交站", 220, -20),
+]
 
 
 # ------------------------------------------------------------------ bikes ----
@@ -284,6 +310,25 @@ for _ln, _info in DLC_METRO_LINES.items():
     }
 
 
+# transfer hubs: same station served by multiple lines
+_HUB_SPECS = [
+    ("米亚中央站", -33, -60, (2, 3)),
+    ("东环站", 170, -60, (2, 6)),
+    ("景区站", 170, 300, (5, 6)),
+]
+for _nm, _hx, _hz, _lines in _HUB_SPECS:
+    for _ln in _lines:
+        _sts = ALL_LINES[_ln]["stations"]
+        if not any(st.name == _nm for st in _sts):
+            _sts.append(MetroStation(_nm, _ln, _hx, _hz, True))
+
+TRANSFER_LINES = {}
+for _ln, _info in ALL_LINES.items():
+    for _st in _info["stations"]:
+        TRANSFER_LINES.setdefault(_st.name, set()).add(_ln)
+TRANSFER_LINES = {k: sorted(v) for k, v in TRANSFER_LINES.items() if len(v) > 1}
+
+
 def _pois() -> list:
     out = []
     for shop in SHOPS:
@@ -338,11 +383,46 @@ def _pois() -> list:
     out.append(POI("recruitment", "超市宣传员招募处·港湾", 236, 58, 6, 5, 0, {}))
     out.append(POI("recruitment", "超市宣传员招募处·雨特萨", 150, 236, 6, 5, 0, {}))
     # property office
-    out.append(POI("office", "东河物业", 40, 56, 8, 7, 0, {}))
-    # recycling stations
+    out.append(POI("office", "东河物业·伊甸路", 57, 9, 8, 7, 0, {}))
+    # four large yards on the map edge
     _rec = [("东", 1709, 0, "E"), ("西", -1709, 0, "W"), ("北", 0, 1709, "N"), ("南", 0, -1709, "S")]
     for tag, rx, rz, rd in _rec:
         out.append(POI("recycle", f"废品回收站·{tag}", rx, rz, 44, 36, 0, {"dir": rd}))
+    # 80 small inner-city recycling points along the road network
+    occupied = [(p.x, p.z) for p in out]
+    _count = 0
+    for _sp in (34.0, 28.0, 22.0, 16.0):
+        for _road in ROADS:
+            if _count >= 80:
+                break
+            _len = abs(_road.b - _road.a)
+            _n = max(2, int(_len // 42))
+            for _i in range(_n):
+                if _count >= 80:
+                    break
+                _t = _road.a + (_i + 0.5) * _len / _n
+                for _side in (-1, 1):
+                    _off = _road.width * 0.5 + 1.0
+                    if _road.axis == "x":
+                        _x, _z = _t, _road.coord + _side * _off
+                    else:
+                        _x, _z = _road.coord + _side * _off, _t
+                    if all((_x - px) ** 2 + (_z - pz) ** 2 >= _sp * _sp for px, pz in occupied):
+                        _count += 1
+                        occupied.append((_x, _z))
+                        out.append(POI("recycle", f"废品回收点·{_count}", _x, _z, 7, 5, 0,
+                                       {"small": True}))
+                        break
+            if _count >= 80:
+                break
+        if _count >= 80:
+            break
+    # bus stops
+    for _nm, _bx, _bz in BUS_STOPS:
+        out.append(POI("bus_stop", _nm, _bx, _bz, 6, 3, 0, {}))
+    # vehicle shops
+    out.append(POI("vehicle", "东河机动车店", 96, -4, 12, 9, 0, {}))
+    out.append(POI("vehicle", "三奇机动车店", -72, 22, 12, 9, 0, {}))
     return out
 
 

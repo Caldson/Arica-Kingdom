@@ -304,8 +304,11 @@ def build_compound(b: Builder, poi):
     # fence
     for sx in (-0.5, 0.5):
         b.box_i(x + sx * w, 0.0, z, 0.2, 2.0, d, (0.55, 0.55, 0.58))
-    for sz in (-0.5, 0.5):
-        b.box_i(x, 0.0, z + sz * d, w, 2.0, 0.2, (0.55, 0.55, 0.58))
+    # north fence (south side has a gate opening)
+    b.box_i(x, 0.0, z + d * 0.5, w, 2.0, 0.2, (0.55, 0.55, 0.58))
+    seg = w * 0.5 - 4.0
+    b.box_i(x - (w * 0.5 + 4.0) * 0.5, 0.0, z - d * 0.5, seg, 2.0, 0.2, (0.55, 0.55, 0.58))
+    b.box_i(x + (w * 0.5 + 4.0) * 0.5, 0.0, z - d * 0.5, seg, 2.0, 0.2, (0.55, 0.55, 0.58))
     # gate
     b.box_i(x, 0.0, z - d * 0.5, 8.0, 0.4, 0.4, (0.85, 0.75, 0.35))
     b.box_i(x - 4.2, 0.0, z - d * 0.5, 0.4, 3.0, 0.4, (0.85, 0.75, 0.35))
@@ -321,9 +324,7 @@ def build_compound(b: Builder, poi):
             b.building(bx, bz, W.W(15.0), rng.uniform(8, 13), W.W(11.0), 0.0,
                        rng.choice(W.PALETTE), 0.55, seed=rng.random() * 40)
             b.box_i(bx, 0.0, bz - W.W(6.0), W.W(4), 2.4, 0.3, (0.2, 0.2, 0.24))
-    # property office
-    b.building(x + w * 0.33, z - d * 0.36, W.W(7), 4.2, W.W(6), 0.0, (0.90, 0.86, 0.70), 0.7, seed=8.0)
-    b.box_i(x + w * 0.33, 4.2, z - d * 0.36, W.W(6.5), 0.8, 0.2, (0.35, 0.55, 0.9), emissive=0.5)
+    # (property office is a separate street-side POI, not inside the fence)
 
 
 def build_plaza(b: Builder, poi):
@@ -440,6 +441,29 @@ def add_tree(b: Builder, x, z, scale=1.0):
     b.cone_i(x, h * 1.22, z, 3.1 * scale, 2.6 * scale, 3.1 * scale, (0.26, 0.52, 0.24))
 
 
+def build_vehicle_shop(b: Builder, poi):
+    x, z = W.W(poi.x), W.W(poi.z)
+    b.box_i(x, 0.0, z, 26.0, 5.6, 20.0, (0.86, 0.86, 0.88))
+    b.box_i(x, 5.6, z, 27.0, 0.6, 21.0, (0.30, 0.32, 0.36))
+    b.box_i(x, 3.1, z - 10.2, 22.0, 1.2, 0.3, (0.95, 0.72, 0.25), emissive=0.7)
+    b.box_i(x, 0.0, z - 10.0, 20.0, 3.0, 0.2, (0.30, 0.45, 0.60), emissive=0.25)
+    for dx in (-9.0, -3.0, 3.0, 9.0):
+        b.box_i(x + dx, 0.0, z - 12.0, 3.4, 0.9, 1.6, (0.25, 0.55, 0.90), emissive=0.35)
+        b.box_i(x + dx, 0.9, z - 12.0, 3.0, 0.10, 0.5, (0.20, 0.20, 0.22))
+    b.box_i(x, 4.2, z + 4.0, 6.0, 1.0, 0.2, (0.95, 0.95, 0.95), emissive=0.6)
+
+
+def build_bus_stop(b: Builder, poi):
+    x, z = W.W(poi.x), W.W(poi.z)
+    b.box_i(x, 0.0, z, 7.0, 0.25, 3.0, (0.55, 0.56, 0.58))
+    b.box_i(x, 2.6, z, 7.4, 0.2, 3.4, (0.20, 0.45, 0.75))
+    for sx in (-3.4, 3.4):
+        b.box_i(x + sx, 0.0, z + 1.3, 0.16, 2.6, 0.16, (0.7, 0.72, 0.75))
+    b.box_i(x, 0.55, z + 0.8, 5.0, 0.16, 0.9, (0.45, 0.33, 0.22))
+    b.box_i(x, 2.2, z - 1.4, 4.6, 0.9, 0.12, (0.10, 0.55, 0.90), emissive=0.7)
+    b.box_i(x, 0.9, z - 1.4, 0.14, 1.6, 0.14, (0.75, 0.78, 0.8))
+
+
 def build_recycle(b: Builder, poi):
     """Yard whose gate sits on the road; the yard itself extends away from it."""
     gx, gz = W.W(poi.x), W.W(poi.z)
@@ -524,6 +548,8 @@ LANDMARK_BUILDERS = {
     "metro_entrance": build_metro_entrance,
     "construction": build_construction,
     "bike": build_bike,
+    "vehicle": build_vehicle_shop,
+    "bus_stop": build_bus_stop,
     "park": build_park,
     "compound": build_compound,
     "plaza": build_plaza,

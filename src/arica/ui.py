@@ -133,6 +133,7 @@ def pause_screen(app):
         {"label": "继续游戏", "action": "resume"},
         {"label": f"画质：{config.QUALITY[app.preset]['label']}", "sub": "F2 快速切换", "action": "quality"},
         {"label": "DLC 商店", "action": "dlc"},
+        {"label": "充值", "sub": "$1 = 0.05 VTX · 打开 Vitual XRing 充值", "action": "topup"},
         {"label": "帮助与操作", "action": "help"},
         {"label": "保存游戏", "action": "save"},
         {"label": "保存并退出", "action": "quit"},
@@ -190,8 +191,9 @@ def job_screen(app, poi):
 
 def property_screen(app):
     owned = app.house_owned
+    target = getattr(app, "property_target", "东河小区") or "东河小区"
     items = [
-        {"label": "东河小区 · 一居室", "sub": "东河小区 57,37 · 可睡觉存档、储物",
+        {"label": f"{target} · 一居室", "sub": f"{target} 物业 · 可睡觉存档、储物",
          "price": "$100.00" if not owned else "已拥有", "action": "buy_house", "disabled": owned},
         {"label": "离开", "action": "close"},
     ]
@@ -207,6 +209,60 @@ def ticket_screen(app):
     ]
     return Screen("ticket", "1号线 · 自动售票机", items, footer="↑↓ 选择   Enter 确认   Esc 返回",
                   detail="1号线：三奇站 — 伊甸路站 — 五区站（暂缓开通）— 北海道站（暂缓开通）— 雨特萨大学站（暂缓开通）")
+
+
+def bus_screen(app):
+    items = []
+    for i, (name, x, z) in enumerate(W.BUS_STOPS):
+        items.append({"label": name, "sub": f"公交 · 票价 $1.00", "price": "$1.00",
+                      "action": "bus_ride", "stop": i})
+    items.append({"label": "离开", "action": "close"})
+    return Screen("bus", "公交车站", items, footer="↑↓ 选择   Enter 乘车   Esc 离开",
+                  detail="全市公交线路互通，选择目的地后自动乘车前往。")
+
+
+def vehicle_screen(app):
+    items = []
+    for name, speed, price in (
+        ("自行车 · 1 m/s", 1.0, 10.0),
+        ("自行车 · 2 m/s", 2.0, 20.0),
+        ("电动车 · 5 m/s", 5.0, 50.0),
+        ("电动车 · 10 m/s", 10.0, 100.0),
+    ):
+        items.append({"label": name, "sub": f"速度 {speed:.0f} m/s · 购买后按 V 骑行",
+                      "price": f"${price:.2f}", "action": "buy_vehicle",
+                      "vehicle": {"name": name, "speed": speed, "price": price}})
+    items.append({"label": "离开", "action": "close"})
+    return Screen("vehicle", "机动车店", items, footer="↑↓ 选择   Enter 购买   Esc 离开",
+                  detail="买下的车会留在身上，按 V 上车/下车；骑行速度按车型生效。")
+
+
+def topup_screen(app):
+    items = []
+    for usd in (1, 5, 10, 20, 25, 50, 100, 125, 150, 175, 200):
+        items.append({"label": f"充值 ${usd}", "sub": f"到账 {usd * 0.05:.2f} VTX",
+                      "price": f"{usd * 0.05:.2f} VTX", "action": "topup_amount",
+                      "usd": usd})
+    items.append({"label": "离开", "action": "close"})
+    bal = getattr(app, "vtx_balance", None)
+    if not getattr(app, "vtx_token", ""):
+        bal_text = "未登录 VTX，无法检测"
+    else:
+        bal_text = "检测中…" if bal is None else f"{bal:.2f} VTX"
+    return Screen("topup", "充值 · Vitual XRing", items, footer="↑↓ 选择   Enter 打开充值页   Esc 离开",
+                  detail=f"当前余额：{bal_text} · 1 美元 = 0.05 VTX\n选择档位后会打开充值页，支付完成后游戏内会自动检测到账。")
+
+
+def phone_screen(app):
+    items = [
+        {"label": "电话", "sub": "拨打常用号码", "action": "phone_call"},
+        {"label": "找职业", "sub": "查看可做的兼职", "action": "phone_jobs"},
+        {"label": "外卖", "sub": "点外卖（需要有房）", "action": "phone_food"},
+        {"label": "接外卖单", "sub": "配送 2 分钟，完成得 $6.00", "action": "phone_delivery"},
+        {"label": "收起手机", "action": "close"},
+    ]
+    return Screen("phone", "手机", items, footer="↑↓ 选择   Enter 打开   Esc 收起",
+                  detail="手机 App：电话 / 找职业 / 外卖 / 接外卖单。")
 
 
 def recycle_screen(app):

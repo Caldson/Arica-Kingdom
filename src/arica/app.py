@@ -19,6 +19,7 @@ from . import interiors
 from .inventory import Inventory
 from .loot import BottleField
 from . import metro as metro_mod
+from .traffic import Traffic
 from . import systems
 from . import ui
 from . import world as W
@@ -100,6 +101,8 @@ class GameApp(mglw.WindowConfig):
         self.hp = config.START_HP
         self.hunger = config.START_HUNGER
         self.house_owned = False
+        self.house_name = ""
+        self.property_target = "东河小区"
         self.ticket = False
         self.bike = None
         self.job = None
@@ -129,6 +132,8 @@ class GameApp(mglw.WindowConfig):
         self.nearby = None
         self.prompt = ""
         self._interact_points = self._build_interact_points()
+        self.traffic = Traffic(self.gfx)
+        self.bus_ride = None
         self.toast = ""
         self.toast_timer = 0.0
         self.help = False
@@ -140,6 +145,18 @@ class GameApp(mglw.WindowConfig):
         self.return_pos = None
         self.return_yaw = 0.0
         self.current_station = None
+        self.phone_owned = False
+        self.vehicle = None
+        self.riding = False
+        self.vtx_balance = None
+        self._balance_result = None
+        self._balance_running = False
+        self._topup_pending = None
+        self._topup_checked = 0.0
+        self.map_zoom = 1.0
+        self.map_center = [0.0, 0.0]
+        self._map_drag = None
+        self._map_prev_mouse = False
         self.current_line = 1
         self.ticket_line = 0
         self.train_ride = None
@@ -189,8 +206,13 @@ class GameApp(mglw.WindowConfig):
         if CLI.get("platform_shot"):
             self.current_station = "三奇站"
             self.ticket = True
-            self.metro.trains[("三奇站", 1)] = metro_mod.Train("三奇站", 1)
+            self.metro.trains[(1, "三奇站")] = metro_mod.Train("三奇站", 1)
             self._enter_platform()
+        if CLI.get("fake_library"):
+            self._apply_entitlements([x.strip() for x in CLI["fake_library"].split(",") if x.strip()])
+        if CLI.get("map_zoom"):
+            self.map_zoom = float(CLI["map_zoom"])
+            self.map_center = [float(CLI.get("map_cx", 0.0)), float(CLI.get("map_cz", 0.0))]
         if CLI.get("line_shot"):
             _n = int(CLI["line_shot"])
             _st = W.ALL_LINES[_n]["stations"][0]
@@ -198,7 +220,7 @@ class GameApp(mglw.WindowConfig):
             self.current_station = _st.name
             self.ticket = True
             self.ticket_line = _n
-            self.metro.trains[(_st.name, _n)] = metro_mod.Train(_st.name, _n)
+            self.metro.trains[(_n, _st.name)] = metro_mod.Train(_st.name, _n)
             self._enter_platform()
         if CLI.get("worldmap") and self.playing:
             self.state = "worldmap"
@@ -357,6 +379,7 @@ class GameApp(mglw.WindowConfig):
                 self.hp = float(data.get("hp", self.hp))
                 self.hunger = float(data.get("hunger", self.hunger))
                 self.house_owned = bool(data.get("house", False))
+                self.house_name = str(data.get("house_name", "") or "")
                 self.owned_dlc.update(data.get("dlc", []))
                 self.inventory.from_save(data.get("inv", []))
                 self.bottles.taken.update(data.get("bottles", []))
@@ -403,7 +426,16 @@ class GameApp(mglw.WindowConfig):
                 cloud = api.get_data("arica-kingdom")
             except Exception:
                 cloud = None
-            self.login["_result"] = ("ok", user, acct, data.get("token", ""), cloud)
+            library = []
+            try:
+                me = api.me()
+                for entry in ((me.get("account") or {}).get("library") or []):
+                    iid = entry.get("id") if isinstance(entry, dict) else entry
+                    if iid:
+                        library.append(str(iid))
+            except Exception:
+                library = []
+            self.login["_result"] = ("ok", user, acct, data.get("token", ""), cloud, library)
         except Exception as exc:
             self.login["_result"] = ("err", str(exc))
 
@@ -414,7 +446,7 @@ class GameApp(mglw.WindowConfig):
         self.login["_result"] = None
         self.login["busy"] = False
         if res[0] == "ok":
-            _, user, acct, token, cloud = res
+            _, user, acct, token, cloud, library = res
             self.account = user
             self.account_name = acct.get("username") or user
             self.vtx_token = token
@@ -426,6 +458,7 @@ class GameApp(mglw.WindowConfig):
                 self._save_entitlements()
             except Exception:
                 pass
+            self._apply_entitlements(library)
             self._load_save()
             self.player.money = self.money
             self.player.hp = self.hp
@@ -458,6 +491,7 @@ class GameApp(mglw.WindowConfig):
             "hp": round(float(self.player.hp), 2),
             "hunger": round(float(self.player.hunger), 2),
             "house": bool(self.house_owned),
+            "house_name": self.house_name,
             "dlc": sorted(self.owned_dlc),
             "pos": [round(float(pos[0]) / W.S, 2), round(float(pos[2]) / W.S, 2)],
             "yaw": round(float(self.player.yaw), 3),
@@ -610,10 +644,8 @@ class GameApp(mglw.WindowConfig):
                 self.screens.close()
                 self.state = "play"
         elif key == K.P:
-            if self.playing and self.state == "play":
-                self.state = "worldmap"
-            elif self.state == "worldmap":
-                self.state = "play"
+            if self.state == "worldmap":
+                self._close_map()
         elif key in self._NUMBER_KEYS:
             self._use_hotbar(self._NUMBER_KEYS[key])
         elif key == K.F1:
@@ -628,6 +660,7 @@ class GameApp(mglw.WindowConfig):
             self.debug_ui = not self.debug_ui
         elif key == K.F4:
             if self.state in ("play", "pause"):
+                self._sync_store_purchases()
                 self.screens.open(ui.dlc_screen(self))
                 self.state = "dlc"
         elif key == K.F5:
@@ -641,8 +674,27 @@ class GameApp(mglw.WindowConfig):
                 self.player.hp = self.hp
                 self.player.hunger = self.hunger
                 self._set_mouse(True)
+        elif key == K.V:
+            if self.bus_ride:
+                left = max(0, int(self.bus_ride["left"] + 1))
+                ui.panel(w // 2 - 190, 96, 380, 34, (0.05, 0.07, 0.10, 0.82), 8)
+                ui.text(f"公交前往 {self.bus_ride['name']} · {left} 秒", w // 2, 105, 13,
+                        (0.85, 0.95, 1.0, 1.0), align="center", shadow=False)
+            if self.vehicle:
+                self.riding = not self.riding
+                p = self.player
+                p.vehicle_speed = self.vehicle["speed"] if self.riding else 0.0
+                self.toast = ("上车：" + self.vehicle["name"]) if self.riding else "下车"
+                self.toast_timer = 1.8
         elif key == K.E and self.state == "play":
-            self.interact()
+            if self.mode == "train" and self.train_ride:
+                if self.train_ride["phase"] == "dwell":
+                    self._alight()
+                else:
+                    self.toast = "列车运行中 · 到站后再按 E 下车"
+                    self.toast_timer = 1.6
+            else:
+                self.interact()
         elif key in (K.NUMBER_1, K.NUMBER_2, K.NUMBER_3, K.NUMBER_4):
             # quick quality shortcuts
             name = {K.NUMBER_1: "low", K.NUMBER_2: "medium", K.NUMBER_3: "high"}.get(key)
@@ -653,6 +705,12 @@ class GameApp(mglw.WindowConfig):
 
     def _use_hotbar(self, index):
         p = self.player
+        item = self.inventory.slots[index] if 0 <= index < len(self.inventory.slots) else None
+        if item is not None and item.get("kind") == "phone":
+            self.inventory.selected = index
+            self.screens.open(ui.phone_screen(self))
+            self.state = "phone"
+            return
         msg = self.inventory.use(index, p)
         self.inventory.selected = index
         self.money = p.money
@@ -689,7 +747,25 @@ class GameApp(mglw.WindowConfig):
                 self.login[f] += ch
             self.login["error"] = ""
 
+    def _pan_map(self, dx, dy):
+        half = W.MAP_EXTENT * W.S / max(0.4, min(12.0, self.map_zoom))
+        scale = 556.0 / (2 * half)
+        k = max(0.35, self.ui.k)
+        self.map_center[0] -= (dx / k) / scale
+        self.map_center[1] += (dy / k) / scale
+        lim = W.MAP_EXTENT * W.S
+        self.map_center[0] = max(-lim, min(lim, self.map_center[0]))
+        self.map_center[1] = max(-lim, min(lim, self.map_center[1]))
+
+    def on_mouse_drag_event(self, x, y, dx, dy):
+        if self.state == "worldmap" and self._map_drag:
+            self._pan_map(dx, dy)
+
     def on_mouse_position_event(self, x, y, dx, dy):
+        if self.state == "worldmap":
+            if self._map_drag:
+                self._pan_map(dx, dy)
+            return
         if CLI["shot"] or self.show_mouse or self.state != "play" or self.screens.is_open():
             return
         self.player.cam_yaw -= dx * 0.0032
@@ -703,7 +779,20 @@ class GameApp(mglw.WindowConfig):
         k = self.ui.k
         return (sx / k - self.ui.off[0], sy / k - self.ui.off[1])
 
+    def on_mouse_scroll_event(self, x_offset, y_offset):
+        if self.state == "worldmap":
+            f = 1.18 if y_offset > 0 else 1 / 1.18
+            self.map_zoom = max(0.4, min(12.0, self.map_zoom * f))
+
+    def on_mouse_release_event(self, x, y, button):
+        if self.state == "worldmap":
+            self._map_drag = False
+
     def on_mouse_press_event(self, x, y, button):
+        if self.state == "worldmap":
+            if button == 1:
+                self._map_drag = True
+            return
         if self.screens.is_open():
             vx, vy = self._ui_mouse(x, y)
             idx = self.screens.click(vx, vy)
@@ -784,6 +873,38 @@ class GameApp(mglw.WindowConfig):
         elif action == "buy_house":
             self._buy_house()
             self.screens.open(ui.property_screen(self))
+        elif action == "topup":
+            self._refresh_balance()
+            self.screens.open(ui.topup_screen(self))
+            self.state = "topup"
+        elif action == "topup_amount":
+            self._open_topup(int(item.get("usd", 0)))
+        elif action == "bus_ride":
+            self._bus_ride(int(item.get("stop", 0)))
+        elif action == "buy_vehicle":
+            self._buy_vehicle(item["vehicle"])
+        elif action == "phone_call":
+            self.toast = "已拨打 110（示例通话）"
+            self.toast_timer = 2.2
+        elif action == "phone_jobs":
+            self.screens.open(ui.job_screen(self, W.POI_BY_NAME.get("超市宣传员招募处·中央")))
+            self.state = "job"
+        elif action == "phone_food":
+            if not self.house_owned:
+                self.toast = "需要先买房，外卖才能送到家"
+                self.toast_timer = 2.4
+            elif self.player.money >= 5.0:
+                self.player.money -= 5.0
+                self.money = self.player.money
+                self.player.hunger = min(100.0, self.player.hunger + 30)
+                self.hunger = self.player.hunger
+                self.toast = "外卖送到家 · 饱食 +30（-$5.00）"
+                self.toast_timer = 2.6
+            else:
+                self.toast = "钱不够"
+                self.toast_timer = 1.6
+        elif action == "phone_delivery":
+            self._start_delivery()
         elif action == "buy_ticket":
             if self.player.money >= metro_mod.FARE:
                 self.player.money -= metro_mod.FARE
@@ -815,6 +936,14 @@ class GameApp(mglw.WindowConfig):
         if p.money < price:
             self.toast = "钱不够"
             self.toast_timer = 1.5
+            return
+        if kind == "phone":
+            p.money -= price
+            self.money = p.money
+            self.phone_owned = True
+            self.inventory.add("手机", "phone", 0.0, 1)
+            self.toast = "买下手机 · 按 1-9 选中后使用打开 App"
+            self.toast_timer = 2.8
             return
         if kind == "speed":
             p.money -= price
@@ -850,6 +979,7 @@ class GameApp(mglw.WindowConfig):
             self.player.money -= config.HOUSE_PRICE
             self.money = self.player.money
             self.house_owned = True
+            self.house_name = self.property_target
             self._write_save(silent=True)
             self.toast = "买下了东河小区的一居室 · 可以回家睡觉存档了"
             self.toast_timer = 3.0
@@ -880,6 +1010,109 @@ class GameApp(mglw.WindowConfig):
         self.toast_timer = 3.0
         self.job = None
         self._write_save(silent=True)
+
+    def _bus_ride(self, idx):
+        try:
+            name, bx, bz = W.BUS_STOPS[idx]
+        except Exception:
+            return
+        p = self.player
+        if p.money < 1.0:
+            self.toast = "公交票价 $1.00，钱不够"
+            self.toast_timer = 1.8
+            return
+        p.money -= 1.0
+        self.money = p.money
+        dest = (W.W(bx), W.W(bz))
+        dist = math.hypot(dest[0] - p.pos[0], dest[1] - p.pos[2])
+        secs = max(3.0, min(30.0, dist / 45.0))
+        self.bus_ride = {"name": name, "pos": dest, "left": secs, "total": secs}
+        self.screens.close()
+        self.state = "play"
+        self.toast = f"已上车 · 前往 {name}（约 {int(secs)} 秒）"
+        self.toast_timer = 3.0
+        self._write_save(silent=True)
+
+    def _buy_vehicle(self, veh):
+        p = self.player
+        if p.money < veh["price"]:
+            self.toast = "钱不够"
+            self.toast_timer = 1.6
+            return
+        p.money -= veh["price"]
+        self.money = p.money
+        self.vehicle = dict(veh)
+        self.riding = True
+        p.vehicle_speed = veh["speed"]
+        self.toast = f"买下 {veh['name']} · 按 V 上/下车"
+        self.toast_timer = 3.0
+        self._write_save(silent=True)
+
+    def _refresh_balance(self):
+        if not self.vtx_token or self._balance_running:
+            return
+        token = self.vtx_token
+        self._balance_running = True
+
+        def run():
+            try:
+                from . import vtx_sdk
+                api = vtx_sdk.VTX("https://xsmmc.caldson.us.ci")
+                api.set_token(token)
+                me = api.me()
+                acc = me.get("account") or {}
+                self._balance_result = float(acc.get("money", 0) or 0)
+            except Exception as exc:
+                print("balance error", exc)
+            self._balance_running = False
+
+        import threading
+        threading.Thread(target=run, daemon=True).start()
+
+    def _open_topup(self, usd):
+        # direct in-game password login (no cross-language messaging)
+        try:
+            import tkinter as tk
+            from tkinter import simpledialog
+            root = tk.Tk()
+            root.withdraw()
+            user = self.account or simpledialog.askstring("VTX 账户", "请输入 VTX 登录名：", parent=root)
+            pw = simpledialog.askstring("VTX 账户", "请输入密码：", show="•", parent=root) if user else None
+            root.destroy()
+            if user and pw:
+                from . import vtx_sdk
+                api = vtx_sdk.VTX("https://xsmmc.caldson.us.ci")
+                data = api.login(user, pw)
+                self.vtx_token = data.get("token", "") or ""
+                self.account = user
+                self.account_name = (data.get("account") or {}).get("username") or user
+                self._refresh_balance()
+        except Exception as exc:
+            print("topup login skipped", exc)
+        import webbrowser
+        vtx = usd * 0.05
+        url = f"https://xsmmc.caldson.us.ci/API_VTXPAY.html?amount={usd}"
+        self._topup_pending = {"usd": usd, "vtx": vtx, "before": self.vtx_balance,
+                               "at": time.time()}
+        self._topup_checked = time.time() + 1.0
+        try:
+            webbrowser.open(url)
+            self.toast = f"已打开充值页：${usd} → {vtx:.2f} VTX · 支付后自动检测到账"
+        except Exception as exc:
+            self.toast = f"无法打开浏览器：{exc}"
+        self.toast_timer = 3.2
+        self._refresh_balance()
+
+    def _start_delivery(self):
+        if self.job:
+            self.toast = "已有工作进行中"
+            self.toast_timer = 1.8
+            return
+        self.job = {"kind": "delivery", "left": 120.0, "total": 120.0, "pay": 6.0, "name": "外卖配送"}
+        self.screens.close()
+        self.state = "play"
+        self.toast = "接单成功 · 2 分钟后送达，报酬 $6.00"
+        self.toast_timer = 2.8
 
     def _buy_dlc(self, key):
         info = config.DLC.get(key)
@@ -957,7 +1190,7 @@ class GameApp(mglw.WindowConfig):
             api = VTX("https://xsmmc.caldson.us.ci")
             api.login(user, pw)
             self.vtx_token = api.token or ""
-            api.pay(price, "Arica Kingdom", desc, password=pw)
+            api.pay(price, "Arica Kingdom", desc, name=(user or "player")[:20], password=pw)
             root.destroy()
             return True
         except Exception as e:
@@ -1007,6 +1240,12 @@ class GameApp(mglw.WindowConfig):
             self.screens.open(ui.map_screen(self))
         elif name == "recycle":
             self.screens.open(ui.recycle_screen(self))
+        elif name == "vehicle":
+            self.screens.open(ui.vehicle_screen(self))
+        elif name == "topup":
+            self.screens.open(ui.topup_screen(self))
+        elif name == "phone":
+            self.screens.open(ui.phone_screen(self))
 
     def _build_interact_points(self):
         """Street-level interaction anchors: doors, gates, kiosks (world metres)."""
@@ -1027,6 +1266,12 @@ class GameApp(mglw.WindowConfig):
             elif kind == "compound":
                 z = z - W.W(poi.d) * 0.5 - 2.0
                 radius = 7.0
+            elif kind == "bus_stop":
+                z = z - W.W(poi.d) * 0.5 - 1.6
+                radius = 6.0
+            elif kind == "vehicle":
+                z = z - W.W(poi.d) * 0.5 - 2.4
+                radius = 6.0
             elif kind == "office":
                 z = z - W.W(poi.d) * 0.5 - 2.4
                 radius = 6.0
@@ -1166,6 +1411,58 @@ class GameApp(mglw.WindowConfig):
 
     def update_play(self, dt):
         p = self.player
+        if self._balance_result is not None:
+            self.vtx_balance = self._balance_result
+            self._balance_result = None
+            if self.state == "topup":
+                self.screens.open(ui.topup_screen(self))
+            pend = self._topup_pending
+            if pend is not None and pend["before"] is None:
+                pend["before"] = self.vtx_balance
+                pend = None
+            if pend is not None:
+                before = pend["before"]
+                if self.vtx_balance >= before + pend["vtx"] * 0.98:
+                    self.toast = f"充值到账 +{pend['vtx']:.2f} VTX · 当前 {self.vtx_balance:.2f} VTX"
+                    self.toast_timer = 3.5
+                    self._topup_pending = None
+        pend = self._topup_pending
+        if pend is not None:
+            now = time.time()
+            if now > pend["at"] + 180:
+                self.toast = "未检测到充值到账，请确认已在充值页完成支付"
+                self.toast_timer = 4.0
+                self._topup_pending = None
+            elif now >= self._topup_checked:
+                self._topup_checked = now + 3.0
+                self._refresh_balance()
+        if CLI.get("bus_test"):
+            if self.frames == 5:
+                self._bus_ride(1)
+                if self.bus_ride:
+                    self.bus_ride["left"] = 0.05
+                print("BUSTEST start", self.bus_ride)
+            elif self.frames == 12 and not self.bus_ride:
+                print("BUSTEST arrived pos", self.player.map_pos)
+        if CLI.get("ride_test"):
+            if self.frames == 4:
+                self.current_line = 1
+                self.current_station = "三奇站"
+                self.ticket = True
+                self.ticket_line = 1
+                self.metro.trains[(1, "三奇站")] = metro_mod.Train("三奇站", 1, 1)
+                self._enter_platform()
+            elif self.frames == 8 and getattr(self.interior, "kind", "") == "platform":
+                self._try_board()
+                if self.train_ride:
+                    self.train_ride["left"] = 0.01
+                print("RIDE board mode", self.mode, self.train_ride)
+            elif self.frames == 16 and self.train_ride:
+                print("RIDE arrive", self.train_ride)
+                self._on_press(self.wnd.keys.E)
+                print("RIDE alight mode", self.mode, getattr(self.interior, "kind", None),
+                      self.current_station)
+
         if CLI.get("exit_test") and self.frames == 5:
             self.current_station = "伊甸路站"
             self.ticket = False
@@ -1194,7 +1491,7 @@ class GameApp(mglw.WindowConfig):
                 print("MFLOW after interact kind", getattr(self.interior, "kind", None))
             elif self.frames == 14 and getattr(self.interior, "kind", "") == "platform":
                 st = self.current_station or "三奇站"
-                self.metro.trains[(st, self.current_line)] = metro_mod.Train(st, self.current_line)
+                self.metro.trains[(self.current_line, st)] = metro_mod.Train(st, self.current_line)
                 self.player.pos = np.array([0.0, 0.0, 1.0], F32)
                 print("MFLOW platform train", self.metro.train_at(st, self.current_line) is not None)
             elif self.frames == 18 and getattr(self.interior, "kind", "") == "platform":
@@ -1241,10 +1538,41 @@ class GameApp(mglw.WindowConfig):
             self.bike["time"] += dt
         self.metro.tick(dt)
         if self.train_ride is not None:
-            self.train_ride["left"] -= dt
-            if self.train_ride["left"] <= 0:
-                self._arrive_train()
+            ride = self.train_ride
+            ride["left"] -= dt
+            if ride["left"] <= 0:
+                if ride["phase"] == "move":
+                    nxt = self.metro.next_station(ride["station"], ride["line"], ride["dir"])
+                    if nxt is None:
+                        ride["dir"] = -ride["dir"]
+                        nxt = self.metro.next_station(ride["station"], ride["line"], ride["dir"])
+                    ride["station"] = nxt or ride["station"]
+                    ride["phase"] = "dwell"
+                    ride["left"] = metro_mod.DWELL_SECONDS
+                    ride["display"] = nxt
+                    self.current_station = ride["station"]
+                    self.toast = f"到达 {ride['station']} · 按 E 下车（车门 26 秒后关闭）"
+                    self.toast_timer = 3.0
+                    self._write_save(silent=True)
+                else:
+                    nxt = self.metro.next_station(ride["station"], ride["line"], ride["dir"])
+                    if nxt is None:
+                        ride["dir"] = -ride["dir"]
+                        nxt = self.metro.next_station(ride["station"], ride["line"], ride["dir"])
+                    ride["station"] = nxt or ride["station"]
+                    ride["phase"] = "move"
+                    ride["left"] = metro_mod.RIDE_SECONDS
+                    ride["display"] = nxt
         if self.mode == "city":
+            self.traffic.update(dt, self.clock)
+            if self.bus_ride is not None:
+                self.bus_ride["left"] -= dt
+                if self.bus_ride["left"] <= 0:
+                    p.pos = np.array([self.bus_ride["pos"][0], 0.0, self.bus_ride["pos"][1]], F32)
+                    p.vel[:] = 0
+                    self.toast = f"已到达 {self.bus_ride['name']}"
+                    self.toast_timer = 2.6
+                    self.bus_ride = None
             self.npcs.update(dt, p, colliders, self.npc_radius, self.city, self.clock,
                              target=getattr(self, "npc_count", None))
             self.bottles.update(p.pos, list(self.chunks.keys()), radius=70.0)
@@ -1308,12 +1636,14 @@ class GameApp(mglw.WindowConfig):
             "university": "[E] %s" % best.name,
             "school": "[E] %s" % best.name,
             "recycle": "[E] %s · 出售空瓶子" % best.name,
+            "vehicle": "[E] %s · 购车" % best.name,
+            "bus_stop": "[E] %s · 公交乘车" % best.name,
         }
         if k == "compound":
-            if best.name == "东河小区":
-                self.prompt = "[E] 东河小区 · 回家" if self.house_owned else "[E] 东河小区 · 购房 $100"
+            if self.house_owned and (not self.house_name or self.house_name == best.name):
+                self.prompt = "[E] %s · 回家" % best.name
             else:
-                self.prompt = "[E] %s · 大门" % best.name
+                self.prompt = "[E] %s · 物业购房 $100" % best.name
             return
         self.prompt = labels.get(k, "[E] %s" % best.name)
 
@@ -1323,6 +1653,8 @@ class GameApp(mglw.WindowConfig):
             return
         p = self.player
         it = self.interior.nearest(p.pos)
+        if it is None and getattr(self.interior, "kind", "") == "train":
+            it = {"action": "train_door", "label": "车门", "x": 0.0, "z": 0.0, "r": 999.0}
         if it is None and getattr(self.interior, "kind", "") == "platform":
             # standing anywhere on the platform: E still boards when a train is in
             it = {"action": "metro_wait", "label": "候车", "x": 0.0, "z": 0.0, "r": 999.0}
@@ -1335,8 +1667,9 @@ class GameApp(mglw.WindowConfig):
                 self.prompt = self.metro.status_text(station, line) + " · 车门开启后按 E 上车"
                 return
             if tr.door_open:
-                dest = self.metro.ride_to(station, line)[0] or "下一站"
-                self.prompt = f"[E] 上车 → {dest}"
+                term = self.metro.terminal_name(line, tr.direction)
+                nxt = self.metro.next_station(station, line, tr.direction) or term
+                self.prompt = f"[E] 上车 · 开往 {term}（下一站 {nxt}）"
             else:
                 self.prompt = "车门即将关闭，请等下一班"
             return
@@ -1362,14 +1695,12 @@ class GameApp(mglw.WindowConfig):
             self.screens.open(ui.property_screen(self))
             self.state = "property"
         elif kind == "compound":
-            if poi.name == "东河小区" and self.house_owned:
+            self.property_target = poi.name
+            if self.house_owned and (not self.house_name or self.house_name == poi.name):
                 self._enter_home()
-            elif poi.name == "东河小区":
+            else:
                 self.screens.open(ui.property_screen(self))
                 self.state = "property"
-            else:
-                self.toast = f"{poi.name} · 住宅区"
-                self.toast_timer = 2.0
         elif kind == "recruitment":
             self.screens.open(ui.job_screen(self, poi))
             self.state = "job"
@@ -1379,6 +1710,12 @@ class GameApp(mglw.WindowConfig):
         elif kind == "recycle":
             self.screens.open(ui.recycle_screen(self))
             self.state = "recycle"
+        elif kind == "vehicle":
+            self.screens.open(ui.vehicle_screen(self))
+            self.state = "vehicle"
+        elif kind == "bus_stop":
+            self.screens.open(ui.bus_screen(self))
+            self.state = "bus"
         elif kind == "bike":
             if not self.bike and not self.clock.is_open(poi.data.get("open", "0:00"), poi.data.get("close", "23:59")):
                 self.toast = f"{poi.name} 已结束营业（{poi.data.get('open')}—{poi.data.get('close')}）"
@@ -1425,6 +1762,60 @@ class GameApp(mglw.WindowConfig):
             self.toast_timer = 2.5
 
     # ------------------------------------------------------------------ interior
+    def _apply_entitlements(self, ids):
+        added = []
+        known = set(config.DLC)
+        for raw in ids or []:
+            iid = str(raw or "")
+            if isinstance(raw, dict):
+                iid = str(raw.get("id") or raw.get("productId") or raw.get("itemId") or "")
+            if iid not in config.DLC:
+                # tolerate store ids like .../arica-kingdom-dlc-metro-2 or with suffixes
+                for cand in known:
+                    if cand in iid:
+                        iid = cand
+                        break
+                else:
+                    continue
+            if iid not in self.owned_dlc:
+                added.append(iid)
+            self.owned_dlc.add(iid)
+            for sub in config.DLC.get(iid, {}).get("bundle", []):
+                self.owned_dlc.add(sub)
+        if added:
+            self._save_entitlements()
+            print("DLC synced", added)
+            self.toast = "已同步商店购买：" + "、".join(config.DLC[i]["name"] for i in added)
+            self.toast_timer = 3.2
+        return added
+
+    def _sync_store_purchases(self):
+        token = self.vtx_token
+        if not token or getattr(self, "_store_sync_running", False):
+            return
+
+        self._store_sync_running = True
+
+        def run():
+            ids = []
+            try:
+                from . import vtx_sdk
+                api = vtx_sdk.VTX("https://xsmmc.caldson.us.ci")
+                api.set_token(token)
+                me = api.me()
+                acc = me.get("account") or {}
+                for entry in (acc.get("library") or []):
+                    iid = entry.get("id") if isinstance(entry, dict) else entry
+                    if iid:
+                        ids.append(str(iid))
+            except Exception as exc:
+                print("store sync error", exc)
+            self._store_sync_ids = ids
+            self._store_sync_running = False
+
+        import threading
+        threading.Thread(target=run, daemon=True).start()
+
     def _line_unlocked(self, line):
         if line <= 1 or self.grant_all:
             return True
@@ -1444,7 +1835,8 @@ class GameApp(mglw.WindowConfig):
         station = poi.data.get("station", "三奇站")
         line = int(poi.data.get("line", 1))
         if not self._line_unlocked(line):
-            self.toast = f"{line}号线是「地铁号线集合」DLC 内容 · 需在 DLC 商店购买"
+            self._sync_store_purchases()
+            self.toast = f"{line}号线需 DLC · 正在同步商店购买，稍后再按一次 E"
             self.toast_timer = 3.2
             self.screens.open(ui.dlc_screen(self))
             self.state = "dlc"
@@ -1548,6 +1940,14 @@ class GameApp(mglw.WindowConfig):
             else:
                 self.toast = "请先在售票机买票（$1）"
                 self.toast_timer = 2.2
+        elif action == "metro_transfer":
+            other = int(it.get("line", 1))
+            station = self.current_station or "三奇站"
+            self.current_line = other
+            self._enter_room(interiors.build_station_hall(self.gfx, station, other),
+                             f"{station} · {other}号线站厅")
+            self.toast = f"换乘 {other}号线 · 买票后下站台"
+            self.toast_timer = 2.8
         elif action == "metro_exit":
             self._exit_room()
         elif action == "metro_stairs":
@@ -1571,8 +1971,11 @@ class GameApp(mglw.WindowConfig):
         elif action == "metro_wait":
             self._try_board()
         elif action == "train_door":
-            self.toast = "列车运行中 · 请等待到站"
-            self.toast_timer = 1.5
+            if self.train_ride is not None:
+                self._alight()
+            else:
+                self.toast = "列车运行中 · 请等待到站"
+                self.toast_timer = 1.5
         elif action == "home_sleep":
             self._write_save()
             self.player.hp = 100.0
@@ -1611,12 +2014,30 @@ class GameApp(mglw.WindowConfig):
             return
         self.ticket = False
         self.ticket_line = 0
-        self.train_ride = {"dest": dest, "left": metro_mod.RIDE_SECONDS, "from": station, "mins": mins,
-                           "line": line}
+        self.train_ride = {"line": line, "station": station, "dir": tr.direction,
+                           "phase": "move", "left": metro_mod.RIDE_SECONDS,
+                           "display": dest}
         self._enter_room(interiors.build_train(self.gfx, line), f"{station} → {dest} · {line}号线")
         self.mode = "train"
-        self.toast = f"已上车 · 前往 {dest}（约{mins}分钟）"
-        self.toast_timer = 3.0
+        term = self.metro.terminal_name(line, tr.direction)
+        self.toast = f"已上车 · 开往 {term} 方向 · 按 E 下车"
+        self.toast_timer = 3.2
+
+    def _alight(self):
+        ride = self.train_ride
+        if ride is None:
+            return
+        line = ride["line"]
+        station = ride["station"]
+        self.current_line = line
+        self.current_station = station
+        self.train_ride = None
+        self._enter_room(interiors.build_platform(self.gfx, station, line=line),
+                         f"{station} · {line}号线站台")
+        self.mode = "interior"
+        self.toast = f"已在 {station} 下车"
+        self.toast_timer = 2.4
+        self._write_save(silent=True)
 
     def _arrive_train(self):
         dest = self.train_ride["dest"]
@@ -1660,6 +2081,10 @@ class GameApp(mglw.WindowConfig):
         self.gfx.time += dt
         if self.state == "login":
             self._poll_login()
+        if getattr(self, "_store_sync_ids", None):
+            ids = self._store_sync_ids
+            self._store_sync_ids = None
+            self._apply_entitlements(ids)
         if self.playing:
             self.update_play(dt)
         elif not CLI["shot"] and self.state != "login":
@@ -1695,6 +2120,7 @@ class GameApp(mglw.WindowConfig):
                 g.draw_ground()
             if not CLI["no_city"]:
                 self.city.draw(g, self.camera, self.visible_chunks, self.visible_landmarks)
+                self.traffic.draw(self.camera, g.night)
                 self.bottles.draw(self.camera, self.player.pos, g.night)
                 if self.preset == "high":
                     self.city.draw_far(g, self.camera)
@@ -1915,15 +2341,28 @@ class GameApp(mglw.WindowConfig):
                     ui.text("票价 $1 · 下一站按 E 上车", w - 414, h - 114, 11, (0.65, 0.72, 0.8, 0.9), shadow=False)
                 ui.text("黄线外候车 · 上车后自动前往对向站", w - 414, h - 94, 11, (0.55, 0.62, 0.72, 0.9), shadow=False)
             if self.train_ride:
-                ui.panel(w // 2 - 190, 58, 380, 46, (0.03, 0.05, 0.09, 0.8), 10)
-                left = max(0, int(self.train_ride["left"] + 1))
-                ui.text(f"前往 {self.train_ride['dest']} · 约 {left} 秒到站", w // 2, 70, 15,
-                        (0.75, 0.9, 1.0, 1.0), align="center", shadow=False)
+                ride = self.train_ride
+                ui.panel(w // 2 - 250, 58, 500, 46, (0.03, 0.05, 0.09, 0.8), 10)
+                left = max(0, int(ride["left"] + 1))
+                if ride["phase"] == "dwell":
+                    msg = f"已到 {ride['station']} · 按 E 下车 · 车门 {left} 秒后关闭"
+                else:
+                    nxt = self.metro.next_station(ride["station"], ride["line"], ride["dir"])
+                    msg = f"{ride['line']}号线 → {nxt or '终点'} · 约 {left} 秒到站 · 到站后按 E 下车"
+                ui.text(msg, w // 2, 70, 14, (0.80, 0.92, 1.0, 1.0), align="center", shadow=False)
             if self.job:
                 ui.panel(w // 2 - 150, 96, 300, 34, (0.05, 0.07, 0.10, 0.82), 8)
                 left = max(0, int(self.job["left"]))
                 ui.text(f"{self.job['name']}工作中 · {left // 60:02d}:{left % 60:02d}", w // 2, 105, 13,
                         (0.95, 0.9, 0.7, 1.0), align="center", shadow=False)
+            if self.bus_ride:
+                left = max(0, int(self.bus_ride["left"] + 1))
+                ui.panel(w // 2 - 190, 96, 380, 34, (0.05, 0.07, 0.10, 0.82), 8)
+                ui.text(f"公交前往 {self.bus_ride['name']} · {left} 秒", w // 2, 105, 13,
+                        (0.85, 0.95, 1.0, 1.0), align="center", shadow=False)
+            if self.vehicle:
+                ui.text(("骑行中 · %s" % self.vehicle["name"]) if self.riding else ("座驾：%s（V 上车）" % self.vehicle["name"]),
+                        20, 76, 12, (0.95, 0.75, 0.95, 0.9))
             if self.bike:
                 mins = int(self.bike["time"] / 60.0)
                 ui.text(f"共享单车 · {mins} 分钟 · ${mins * 1.5:.1f}", 20, 76, 12, (0.6, 0.9, 0.75, 0.9))
@@ -1938,8 +2377,8 @@ class GameApp(mglw.WindowConfig):
             if not self.house_owned:
                 hx = w - 208 - 16
                 ui.panel(hx, 306, 208, 40, (0.02, 0.03, 0.05, 0.72), 8)
-                ui.text("购房 $100 · 东河小区门口", hx + 10, 312, 10, (0.95, 0.80, 0.95, 0.95), shadow=False)
-                ui.text("或 东河物业 · 地图粉色点", hx + 10, 328, 10, (0.80, 0.72, 0.88, 0.9), shadow=False)
+                ui.text("购房 $100 · 东河小区南门", hx + 10, 312, 10, (0.95, 0.80, 0.95, 0.95), shadow=False)
+                ui.text("或 东河物业（伊甸路北侧）", hx + 10, 328, 10, (0.80, 0.72, 0.88, 0.9), shadow=False)
         else:
             ui.text(f"ARICA KINGDOM  {config.GAME_VERSION}", 18, h - 30, 12, (0.85, 0.88, 0.95, 0.55))
         if self.toast_timer > 0:
@@ -1990,167 +2429,140 @@ class GameApp(mglw.WindowConfig):
         ui.text("Enter 登录   Tab 切换输入框   Esc 退出", px + 40, py + ph - 34, 12,
                 (0.55, 0.62, 0.74, 0.9), shadow=False)
 
+    def _open_map(self):
+        if self.state != "play":
+            return
+        self._map_prev_mouse = self.show_mouse
+        self.show_mouse = True
+        self._apply_mouse_mode()
+        self.vtx_balance = None
+        self._balance_result = None
+        self._balance_running = False
+        self._topup_pending = None
+        self._topup_checked = 0.0
+        self.map_zoom = 1.0
+        self.map_center = [0.0, 0.0]
+        self.state = "worldmap"
+
+    def _close_map(self):
+        self.show_mouse = self._map_prev_mouse
+        self._apply_mouse_mode()
+        self.state = "play"
+
     def draw_worldmap(self, ui, w, h):
         ui.rect(0, 0, w, h, (0.010, 0.014, 0.024, 1.0))
         ui.text("伊吾市术枯区 · 全图", 56, 30, 24, (1.0, 0.93, 0.72, 1.0), bold=True, shadow=False)
-        ui.text("154 km² · 北向上", w - 56, 34, 12, (0.65, 0.74, 0.88, 0.95),
+        ui.text("154 km² · 北向上 · 滚轮缩放 · 左键拖动", w - 56, 34, 12, (0.65, 0.74, 0.88, 0.95),
                 align="right", shadow=False)
-        ui.text("P / Esc 关闭", w - 56, 54, 11, (0.55, 0.64, 0.78, 0.9),
-                align="right", shadow=False)
+        ui.text(f"缩放 {self.map_zoom:.2f}×   P / Esc 关闭", w - 56, 54, 11,
+                (0.55, 0.64, 0.78, 0.9), align="right", shadow=False)
 
-        HALF = W.MAP_EXTENT * W.S
+        HALF = W.MAP_EXTENT * W.S / max(0.4, min(12.0, self.map_zoom))
+        cx, cz = self.map_center
         mx, my, size = 56.0, 96.0, 556.0
         ix, iy, isize = 648.0, 96.0, 384.0
         for (ox, oy, s) in ((mx, my, size), (ix, iy, isize)):
             ui.rect(ox, oy, s, s, (0.028, 0.045, 0.075, 0.98), 10)
             ui.rect(ox, oy, s, 2, (0.30, 0.55, 0.85, 0.85), 1)
         ui.text("市中心放大 · ±900 m", ix + 12, iy + 10, 12, (0.70, 0.80, 0.95, 0.95), shadow=False)
-        ui.text("废品回收站在地图四角，约 5.2 km", ix + 12, iy + 28, 10,
-                (0.60, 0.70, 0.84, 0.9), shadow=False)
+        ui.text("废品回收点遍布城区（橙色）", ix + 12, iy + 28, 10, (0.95, 0.72, 0.40, 0.95), shadow=False)
 
-        def to_screen(wx, wz, ox, oy, s, half):
-            return (ox + s * 0.5 + wx * s / (2 * half), oy + s * 0.5 - wz * s / (2 * half))
+        def project(wx, wz, ox, oy, s, half, ccx, ccz):
+            return (ox + s * 0.5 + (wx - ccx) * s / (2 * half),
+                    oy + s * 0.5 - (wz - ccz) * s / (2 * half))
 
-        def clip_line(x0, y0, x1, y1, rx0, ry0, rx1, ry1):
-            t0, t1 = 0.0, 1.0
-            dx, dy = x1 - x0, y1 - y0
-            for p, q in ((-dx, x0 - rx0), (dx, rx1 - x0), (-dy, y0 - ry0), (dy, ry1 - y0)):
-                if abs(p) < 1e-9:
-                    if q < 0:
-                        return None
-                else:
-                    t = q / p
-                    if p < 0:
-                        t0 = max(t0, t)
-                    else:
-                        t1 = min(t1, t)
-                    if t0 > t1:
-                        return None
-            return (x0 + t0 * dx, y0 + t0 * dy, x0 + t1 * dx, y0 + t1 * dy)
-
-        def paint(ox, oy, s, half, detail):
+        def paint(ox, oy, s, half, detail, ccx=0.0, ccz=0.0):
             rect = (ox + 2, oy + 2, ox + s - 2, oy + s - 2)
 
             def seg(x0, y0, x1, y1, thick, color):
-                c = clip_line(x0, y0, x1, y1, *rect)
-                if c:
-                    ui.line(c[0], c[1], c[2], c[3], thick, color)
+                t0, t1 = 0.0, 1.0
+                dx, dy = x1 - x0, y1 - y0
+                for p, q in ((-dx, x0 - rect[0]), (dx, rect[2] - x0),
+                             (-dy, y0 - rect[1]), (dy, rect[3] - y0)):
+                    if abs(p) < 1e-9:
+                        if q < 0:
+                            return
+                    else:
+                        t = q / p
+                        if p < 0:
+                            t0 = max(t0, t)
+                        else:
+                            t1 = min(t1, t)
+                        if t0 > t1:
+                            return
+                ui.line(x0 + t0 * dx, y0 + t0 * dy, x0 + t1 * dx, y0 + t1 * dy, thick, color)
 
-            # grid
+            def ts(wx, wz):
+                return project(wx, wz, ox, oy, s, half, ccx, ccz)
+
             g = -half
             step = 2000.0 if detail else 250.0
             while g <= half:
-                a = to_screen(g, -half, ox, oy, s, half)
-                b = to_screen(g, half, ox, oy, s, half)
+                a, b = ts(g + ccx, -half + ccz), ts(g + ccx, half + ccz)
                 seg(a[0], a[1], b[0], b[1], 1, (0.14, 0.20, 0.30, 0.6))
-                a = to_screen(-half, g, ox, oy, s, half)
-                b = to_screen(half, g, ox, oy, s, half)
+                a, b = ts(-half + ccx, g + ccz), ts(half + ccx, g + ccz)
                 seg(a[0], a[1], b[0], b[1], 1, (0.14, 0.20, 0.30, 0.6))
                 g += step
-            # roads
             for road in W.ROADS:
                 if road.axis == "x":
-                    a = to_screen(W.W(road.a), W.W(road.coord), ox, oy, s, half)
-                    b = to_screen(W.W(road.b), W.W(road.coord), ox, oy, s, half)
+                    a = ts(W.W(road.a), W.W(road.coord)); b = ts(W.W(road.b), W.W(road.coord))
                 else:
-                    a = to_screen(W.W(road.coord), W.W(road.a), ox, oy, s, half)
-                    b = to_screen(W.W(road.coord), W.W(road.b), ox, oy, s, half)
+                    a = ts(W.W(road.coord), W.W(road.a)); b = ts(W.W(road.coord), W.W(road.b))
                 seg(a[0], a[1], b[0], b[1], 2.0 if detail else 3.2, (0.60, 0.65, 0.72, 0.92))
             for road in getattr(W, "ACCESS_ROADS", ()):
                 if road["axis"] == "x":
-                    a = to_screen(W.W(road["a"]), W.W(road["coord"]), ox, oy, s, half)
-                    b = to_screen(W.W(road["b"]), W.W(road["coord"]), ox, oy, s, half)
+                    a = ts(W.W(road["a"]), W.W(road["coord"])); b = ts(W.W(road["b"]), W.W(road["coord"]))
                 else:
-                    a = to_screen(W.W(road["coord"]), W.W(road["a"]), ox, oy, s, half)
-                    b = to_screen(W.W(road["coord"]), W.W(road["b"]), ox, oy, s, half)
+                    a = ts(W.W(road["coord"]), W.W(road["a"])); b = ts(W.W(road["coord"]), W.W(road["b"]))
                 seg(a[0], a[1], b[0], b[1], 1.4, (0.40, 0.45, 0.52, 0.85))
-            # metro line 1
-            pts = [to_screen(W.W(x), W.W(z), ox, oy, s, half) for (x, z) in W.LINE1_TRACK]
+            pts = [ts(W.W(x), W.W(z)) for (x, z) in W.LINE1_TRACK]
             for i in range(len(pts) - 1):
                 seg(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], 2.2, (0.32, 0.60, 1.0, 0.95))
-            # stations
             for st in W.LINE1_STATIONS:
-                sx, sy = to_screen(W.W(st.x), W.W(st.z), ox, oy, s, half)
+                sx, sy = ts(W.W(st.x), W.W(st.z))
                 if not (rect[0] <= sx <= rect[2] and rect[1] <= sy <= rect[3]):
                     continue
-                col = (0.35, 1.0, 0.55, 1.0) if st.open else (0.95, 0.62, 0.25, 1.0)
+                col = (0.35, 1.0, 0.55, 1.0)
+                if st.name in W.TRANSFER_LINES:
+                    ui.rect(sx - 7, sy - 7, 14, 14, (1.0, 0.85, 0.30, 0.9), 7)
                 ui.rect(sx - 4, sy - 4, 8, 8, col, 4)
-                if not detail and st.open:
-                    ui.text(st.name, sx + 8, sy - 6, 9, (0.85, 0.92, 1.0, 0.95), shadow=False)
-            # city core box
-            cx0, cz0 = W.W(-240), W.W(-140)
-            cx1, cz1 = W.W(320), W.W(340)
-            for (ax_, az_, bx_, bz_) in ((cx0, cz0, cx1, cz0), (cx1, cz0, cx1, cz1),
-                                         (cx1, cz1, cx0, cz1), (cx0, cz1, cx0, cz0)):
-                a = to_screen(ax_, az_, ox, oy, s, half)
-                b = to_screen(bx_, bz_, ox, oy, s, half)
-                seg(a[0], a[1], b[0], b[1], 1.2, (0.85, 0.75, 0.35, 0.75))
-            # POIs
             colors = {
                 "shop": (1.0, 0.84, 0.32), "metro_entrance": (0.35, 0.65, 1.0),
-                "bike": (0.35, 0.95, 0.85), "recycle": (0.45, 1.0, 0.52),
+                "bike": (0.35, 0.95, 0.85), "recycle": (1.0, 0.62, 0.15), "bus_stop": (1.0, 0.85, 0.25),
                 "office": (0.95, 0.55, 0.75), "compound": (0.95, 0.55, 0.75),
                 "park": (0.45, 0.9, 0.5), "university": (0.75, 0.78, 1.0),
                 "school": (0.75, 0.78, 1.0), "plaza": (0.95, 0.7, 0.4),
                 "scenic": (0.45, 0.85, 0.45), "recruitment": (1.0, 0.6, 0.3),
-                "construction": (0.9, 0.55, 0.2),
+                "construction": (0.9, 0.55, 0.2), "vehicle": (0.95, 0.40, 0.30),
             }
             for poi in W.POIS:
-                sx, sy = to_screen(W.W(poi.x), W.W(poi.z), ox, oy, s, half)
+                sx, sy = ts(W.W(poi.x), W.W(poi.z))
                 if not (rect[0] <= sx <= rect[2] and rect[1] <= sy <= rect[3]):
                     continue
                 col = colors.get(poi.kind, (0.8, 0.8, 0.85))
-                d = 4.2 if poi.kind in ("recycle", "metro_entrance") else 2.4
+                d = 3.4 if poi.kind in ("recycle", "vehicle", "metro_entrance") else 2.0
                 ui.rect(sx - d * 0.5, sy - d * 0.5, d, d, (*col, 1.0), d * 0.5)
-            if detail:
-                for poi in W.POIS:
-                    if poi.kind != "recycle":
-                        continue
-                    sx, sy = to_screen(W.W(poi.x), W.W(poi.z), ox, oy, s, half)
-                    if rect[0] <= sx <= rect[2] and rect[1] <= sy <= rect[3]:
-                        ui.text(poi.name, sx + 8, sy - 6, 10, (0.6, 1.0, 0.65, 1.0), shadow=False)
-            else:
-                for poi in W.POIS:
-                    if poi.kind not in ("university", "scenic", "plaza"):
-                        continue
-                    sx, sy = to_screen(W.W(poi.x), W.W(poi.z), ox, oy, s, half)
-                    if rect[0] <= sx <= rect[2] and rect[1] <= sy <= rect[3]:
-                        ly2 = sy - 5 if sy > rect[1] + 16 else sy + 9
-                        ui.text(poi.name, sx + 7, ly2, 9, (0.9, 0.92, 0.98, 0.95), shadow=False)
-            # player
             px_, pz_ = self.player.pos[0], self.player.pos[2]
-            sx, sy = to_screen(px_, pz_, ox, oy, s, half)
+            sx, sy = ts(px_, pz_)
             ui.rect(sx - 6, sy - 6, 12, 12, (1.0, 1.0, 1.0, 0.9), 6)
             ui.rect(sx - 4, sy - 4, 8, 8, (1.0, 0.22, 0.22, 1.0), 4)
-            hx = sx + math.sin(self.player.cam_yaw) * 12
-            hy = sy - math.cos(self.player.cam_yaw) * 12
-            seg(sx, sy, hx, hy, 2.5, (1.0, 0.85, 0.4, 1.0))
 
-        paint(mx, my, size, HALF, True)
+        paint(mx, my, size, HALF, True, cx, cz)
         paint(ix, iy, isize, 900.0, False)
-        # city callout + compass
-        cxs, cys = to_screen(0.0, 0.0, mx, my, size, HALF)
-        ui.text("城区（右侧放大）", cxs + 96, cys - 86, 10, (0.95, 0.88, 0.6, 0.95), shadow=False)
-        ui.line(cxs + 92, cys - 80, cxs + 24, cys - 12, 1.2, (0.85, 0.78, 0.45, 0.7))
-        ui.text("N", mx + size - 20, my + 12, 12, (0.85, 0.9, 1.0, 0.9), align="center", shadow=False)
-        ui.line(mx + size - 20, my + 26, mx + size - 20, my + 46, 1.5, (0.85, 0.9, 1.0, 0.8))
 
-        # scale bar
         bar = size / (2 * HALF) * 1000.0
         ui.rect(mx + 14, my + size - 24, bar, 3, (0.85, 0.9, 1.0, 0.95), 1)
         ui.text("1 km", mx + 14 + bar + 8, my + size - 32, 10, (0.85, 0.9, 1.0, 0.9), shadow=False)
-        ui.rect(ix + 14, iy + isize - 24, isize / (2 * 900.0) * 250.0, 3, (0.85, 0.9, 1.0, 0.95), 1)
-        ui.text("250 m", ix + 14 + isize / (2 * 900.0) * 250.0 + 8, iy + isize - 32, 10,
-                (0.85, 0.9, 1.0, 0.9), shadow=False)
-        # legend
+        ui.text("滚轮缩放 · 拖动平移", mx + size - 14, my + size - 32, 10,
+                (0.7, 0.78, 0.9, 0.95), align="right", shadow=False)
         lx, ly = 648, 500
         ui.text("图例", lx, ly, 12, (0.8, 0.88, 1.0, 1.0), bold=True, shadow=False)
         legend = [
             ((1.0, 0.84, 0.32), "商店 / 餐饮"),
             ((0.35, 0.65, 1.0), "地铁出入口"),
-            ((0.45, 1.0, 0.52), "废品回收站（$1/瓶）"),
+            ((1.0, 0.62, 0.15), "废品回收点 / 站"),
+            ((0.95, 0.40, 0.30), "机动车店"),
             ((0.35, 0.95, 0.85), "共享单车"),
-            ((0.95, 0.55, 0.75), "小区 / 物业"),
             ((0.45, 0.9, 0.5), "公园 / 景区"),
             ((1.0, 0.25, 0.25), "你的位置"),
         ]
@@ -2159,10 +2571,8 @@ class GameApp(mglw.WindowConfig):
             ui.rect(lx, yy + 2, 9, 9, (*col, 1.0), 2)
             ui.text(label, lx + 16, yy - 1, 11, (0.78, 0.85, 0.95, 0.95), shadow=False)
         mp = self.player.map_pos
-        dist = min(math.hypot(mp[0] - p.x, mp[1] - p.z) for p in W.POIS if p.kind == "recycle") * W.S / 1000.0
-        ui.text("当前位置  x=%.0f  z=%.0f    最近回收站 %.1f km" % (mp[0], mp[1], dist),
-                56, 674, 12, (0.72, 0.82, 0.94, 0.95), shadow=False)
-        ui.text("黄色方框 = 城区路网范围", 56, 696, 11, (0.60, 0.68, 0.80, 0.9), shadow=False)
+        ui.text("当前位置  x=%.0f  z=%.0f    视野中心 (%.0f, %.0f)" % (
+            mp[0], mp[1], cx / W.S, cz / W.S), 56, 674, 12, (0.72, 0.82, 0.94, 0.95), shadow=False)
         ui.text("P / Esc 返回游戏", w - 56, 696, 11, (0.55, 0.64, 0.78, 0.9),
                 align="right", shadow=False)
 
@@ -2243,7 +2653,7 @@ class GameApp(mglw.WindowConfig):
 
         colors = {
             "shop": (1.0, 0.84, 0.32), "metro_entrance": (0.35, 0.65, 1.0),
-            "bike": (0.35, 0.95, 0.85), "recycle": (0.45, 1.0, 0.52),
+            "bike": (0.35, 0.95, 0.85), "recycle": (1.0, 0.62, 0.15), "bus_stop": (1.0, 0.85, 0.25),
             "office": (0.95, 0.55, 0.75), "compound": (0.95, 0.55, 0.75),
             "park": (0.45, 0.9, 0.5), "university": (0.75, 0.75, 1.0),
             "school": (0.75, 0.75, 1.0), "plaza": (0.95, 0.7, 0.4),

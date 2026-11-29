@@ -228,6 +228,9 @@ def _ray_aabb_xz(ox, oz, dx, dz, minx, minz, w, d):
 
 def move_player(player: Player, dt, forward, strafe, sprint, jump, colliders):
     speed = player.speed_run if sprint else player.speed_walk
+    v = getattr(player, "vehicle_speed", 0.0) or 0.0
+    if v > 0:
+        speed = v
     if player.bike:
         speed *= 1.9
     move = np.zeros(3, F32)

@@ -47,6 +47,7 @@ class Metro:
         self.clock = clock
         self.trains = {}                  # (line, station) -> Train
         self.timers = {}
+        self.dirs = {line: 1 for line in W.ALL_LINES}
         for line, info in W.ALL_LINES.items():
             for i, st in enumerate(info["stations"]):
                 if st.open:
@@ -73,7 +74,9 @@ class Metro:
             if self.timers[key] <= 0:
                 self.timers[key] = HEADWAY_SECONDS
                 line, station = key
-                self.trains[key] = Train(station, line)
+                d = self.dirs.get(line, 1)
+                self.dirs[line] = -d
+                self.trains[key] = Train(station, line, d)
         for key, tr in list(self.trains.items()):
             tr.update(dt)
             if tr.state == "gone":
@@ -84,6 +87,21 @@ class Metro:
         if t is not None and t.state == "dwell":
             return t
         return None
+
+    def next_station(self, station, line=1, direction=1):
+        sts = [s.name for s in stations_of(line)]
+        if station not in sts:
+            return None
+        i = sts.index(station) + (1 if direction > 0 else -1)
+        if i < 0 or i >= len(sts):
+            return None
+        return sts[i]
+
+    def terminal_name(self, line=1, direction=1):
+        sts = [s.name for s in stations_of(line)]
+        if not sts:
+            return ""
+        return sts[-1] if direction > 0 else sts[0]
 
     def ride_to(self, from_station, line=1):
         sts = stations_of(line)

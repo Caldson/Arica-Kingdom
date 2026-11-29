@@ -53,8 +53,14 @@ def main():
     parser.add_argument("--metro-flow", action="store_true")
     parser.add_argument("--platform-shot", action="store_true")
     parser.add_argument("--line-shot", type=int, default=0)
+    parser.add_argument("--map-zoom", type=float, default=0.0)
+    parser.add_argument("--map-cx", type=float, default=0.0)
+    parser.add_argument("--map-cz", type=float, default=0.0)
     parser.add_argument("--e-test", action="store_true")
     parser.add_argument("--exit-test", action="store_true")
+    parser.add_argument("--fake-library", default="")
+    parser.add_argument("--ride-test", action="store_true")
+    parser.add_argument("--bus-test", action="store_true")
     args = parser.parse_args()
 
     app.CLI["preset"] = args.preset
@@ -96,8 +102,14 @@ def main():
     app.CLI["metro_flow"] = args.metro_flow
     app.CLI["platform_shot"] = args.platform_shot
     app.CLI["line_shot"] = args.line_shot
+    app.CLI["map_zoom"] = args.map_zoom
+    app.CLI["map_cx"] = args.map_cx
+    app.CLI["map_cz"] = args.map_cz
     app.CLI["e_test"] = args.e_test
     app.CLI["exit_test"] = args.exit_test
+    app.CLI["fake_library"] = args.fake_library
+    app.CLI["ride_test"] = args.ride_test
+    app.CLI["bus_test"] = args.bus_test
     print(f"{config.GAME_NAME} {config.GAME_VERSION}")
     app.run()
 

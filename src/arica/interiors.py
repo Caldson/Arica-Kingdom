@@ -239,6 +239,9 @@ class StationHall(Interior):
         for i in range(3):
             self.add_point(5.7 + i * 3.2, -5.0, 3.6, "闸机 · 刷票进站", "metro_gate")
         self.add_point(0.0, 0.6, 8.0, "下到站台 · 需先买票", "metro_stairs", to="platform")
+        for _other in W.TRANSFER_LINES.get(self.title.split(" · ")[0], []):
+            if _other != self.line:
+                self.add_point(6.0, 4.0, 5.0, f"换乘 {_other}号线", "metro_transfer", line=_other)
         self.add_point(-13.0, 3.8, 3.6, "楼梯 · 下到站台", "metro_stairs", to="platform")
         self.add_point(12.0, 4.6, 3.2, "电梯 · 下到站台", "metro_stairs", to="platform")
         self.add_point(7.0, 7.4, 2.2, "线路图 · 查看1号线", "metro_map")
