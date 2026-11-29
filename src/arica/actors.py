@@ -264,12 +264,17 @@ def move_player(player: Player, dt, forward, strafe, sprint, jump, colliders):
 def _try_move(player, dx, dz, colliders):
     x, z = player.pos[0], player.pos[2]
     r = player.radius
+    _veh = getattr(player, "vehicle_speed", 0.0) > 0.0
+    if _veh:
+        r = 0.26
     feet = player.pos[1]
     head = feet + player.height
     # x axis
     nx = x + dx
     blocked = False
     for (cx, cz, cw, cd, ch) in colliders:
+        if _veh and cw < 1.8 and cd < 1.8:
+            continue
         if feet + 0.45 >= ch:
             continue
         if head <= 0.0:
@@ -282,6 +287,8 @@ def _try_move(player, dx, dz, colliders):
     nz = z + dz
     blocked = False
     for (cx, cz, cw, cd, ch) in colliders:
+        if _veh and cw < 1.8 and cd < 1.8:
+            continue
         if feet + 0.45 >= ch:
             continue
         if abs(x - cx) < cw * 0.5 + r and abs(nz - cz) < cd * 0.5 + r:

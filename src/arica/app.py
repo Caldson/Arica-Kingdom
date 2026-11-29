@@ -113,6 +113,7 @@ class GameApp(mglw.WindowConfig):
         self._probe_d = 0.0
         self._probe_t = 0.0
         self._probe_ms = 0.0
+        self._st_start = None
         self.property_target = "东河小区"
         self.ticket = False
         self.bike = None
@@ -2010,6 +2011,25 @@ class GameApp(mglw.WindowConfig):
         self.toast_timer = 2.6
 
     def update_play(self, dt):
+        if CLI.get("speed_test"):
+            if self._st_start is None:
+                self.vehicle = {"name": "speed-test", "speed": 10.0, "price": 0.0}
+                self.riding = True
+                self.player.vehicle_speed = 10.0
+                _r = W.ROADS[0]
+                self.player.pos[0] = W.W(_r.a) + 30.0
+                self.player.pos[1] = 0.0
+                self.player.pos[2] = W.W(_r.coord)
+                self.player.cam_yaw = math.pi / 2.0
+                self._st_start = (self.player.pos[0], self.player.pos[2], time.time())
+                self.keys.add(self.wnd.keys.W)
+            elif time.time() - self._st_start[2] >= 2.0:
+                import math as _m
+                dx = self.player.pos[0] - self._st_start[0]
+                dz = self.player.pos[2] - self._st_start[1]
+                print("SPEEDTEST", round(_m.hypot(dx, dz) / 2.0, 2), "m/s dx", round(dx, 2), "dz", round(dz, 2))
+                self._st_start = None
+                self.wnd.close()
         p = self.player
         if self._balance_result is not None:
             self.vtx_balance = self._balance_result
