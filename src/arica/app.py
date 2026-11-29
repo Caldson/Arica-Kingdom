@@ -1145,6 +1145,8 @@ class GameApp(mglw.WindowConfig):
 
     def _open_topup(self, usd):
         # direct in-game password login (no cross-language messaging)
+        user = None
+        pw = None
         try:
             import tkinter as tk
             from tkinter import simpledialog
@@ -1166,15 +1168,23 @@ class GameApp(mglw.WindowConfig):
         import webbrowser
         vtx = usd * 0.05
         url = f"https://xsmmc.caldson.us.ci/API_VTXPAY.html?amount={usd}"
+        if not user or not pw:
+            self.toast = "需要 VTX 登录密码才能充值"
+            self.toast_timer = 2.4
+            return
         self._topup_pending = {"usd": usd, "vtx": vtx, "before": self.vtx_balance,
                                "at": time.time()}
         self._topup_checked = time.time() + 1.0
         try:
-            webbrowser.open(url)
-            self.toast = f"已打开充值页：${usd} → {vtx:.2f} VTX · 支付后自动检测到账"
+            from . import vtx_sdk
+            api = vtx_sdk.VTX("https://xsmmc.caldson.us.ci")
+            api.set_token(self.vtx_token)
+            api.pay(f"{vtx:.2f}", "XRing", f"Arica Kingdom ${usd} 充值",
+                    name=(self.account or "player")[:20], password=pw)
+            self.toast = f"充值已提交：${usd} → {vtx:.2f} VTX"
         except Exception as exc:
-            self.toast = f"无法打开浏览器：{exc}"
-        self.toast_timer = 3.2
+            self.toast = f"充值失败：{exc}"
+        self.toast_timer = 3.5
         self._refresh_balance()
 
     def _start_delivery(self):
@@ -1614,8 +1624,10 @@ class GameApp(mglw.WindowConfig):
         jump = K.SPACE in self.keys
         colliders = self.colliders_at(p.pos)
         if self.state == "play" and not self.screens.is_open():
-            move_player(p, dt, fwd, strafe, sprint, jump, colliders)
-            p.hunger = max(0.0, p.hunger - dt * 100.0 / (8 * 3600.0))
+            if self.mode != "train":
+                move_player(p, dt, fwd, strafe, sprint, jump, colliders)
+            drain = 2.4 if (sprint and fwd > 0) else 1.0
+            p.hunger = max(0.0, p.hunger - dt * drain * 100.0 / (8 * 3600.0))
             if p.hunger <= 0:
                 p.hp = max(0.0, p.hp - dt * 2.0)
             elif p.hunger > 35 and p.hp < 100:
@@ -1639,8 +1651,8 @@ class GameApp(mglw.WindowConfig):
                 if ride["phase"] == "move":
                     nxt = self.metro.next_station(ride["station"], ride["line"], ride["dir"])
                     if nxt is None:
-                        ride["dir"] = -ride["dir"]
-                        nxt = self.metro.next_station(ride["station"], ride["line"], ride["dir"])
+                        self._alight()
+                        return
                     ride["station"] = nxt or ride["station"]
                     ride["phase"] = "dwell"
                     ride["left"] = metro_mod.DWELL_SECONDS
@@ -1652,8 +1664,8 @@ class GameApp(mglw.WindowConfig):
                 else:
                     nxt = self.metro.next_station(ride["station"], ride["line"], ride["dir"])
                     if nxt is None:
-                        ride["dir"] = -ride["dir"]
-                        nxt = self.metro.next_station(ride["station"], ride["line"], ride["dir"])
+                        self._alight()
+                        return
                     ride["station"] = nxt or ride["station"]
                     ride["phase"] = "move"
                     ride["left"] = metro_mod.RIDE_SECONDS
@@ -1993,8 +2005,14 @@ class GameApp(mglw.WindowConfig):
     def _refresh_platform_train(self):
         station = self.current_station or "三奇站"
         line = self.current_line
-        tr = self.metro.train_at(station, line)
-        state = None if tr is None else bool(tr.door_open)
+        hold = getattr(self, "_plat_hold", 0.0)
+        if hold > 0:
+            self._plat_hold = max(0.0, hold - 0.016)
+            tr = self.metro.train_at(station, line)
+            state = True if tr is not None else bool(self._plat_train_state)
+        else:
+            tr = self.metro.train_at(station, line)
+            state = None if tr is None else bool(tr.door_open)
         if state == getattr(self, "_plat_train_state", "unset"):
             return
         self._plat_train_state = state
@@ -2160,7 +2178,9 @@ class GameApp(mglw.WindowConfig):
         self.current_line = line
         self.current_station = station
         self.train_ride = None
-        self._enter_room(interiors.build_platform(self.gfx, station, line=line),
+        self._plat_hold = 10.0
+        self._plat_train_state = True
+        self._enter_room(interiors.build_platform(self.gfx, station, line=line, train_state=True),
                          f"{station} · {line}号线站台")
         self.mode = "interior"
         self.toast = f"已在 {station} 下车"

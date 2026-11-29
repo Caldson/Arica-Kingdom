@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 GAME_NAME = "Arica Kingdom"
-GAME_VERSION = "2.0.0v"
+GAME_VERSION = "3.0.0v"
 GAME_PRICE_VTX = "750.00"
 SAVE_VERSION = 3
 
@@ -103,6 +103,15 @@ DLC = {
         "where": "Vitual XRing 商店、游戏内",
         "desc": "5 km² 度假岛：沙滩、50 家酒店、泳池与海景；手机 APP 购票 $30、酒店 $75/天。",
     },
+    "arica-kingdom-dlc-district-bundle": {
+        "name": "伊吾市扩展地区同捆包",
+        "price": "175.00",
+        "original_price": "200.00",
+        "bundle": ["arica-kingdom-dlc-district-sanzhe", "arica-kingdom-dlc-district-yute",
+                   "arica-kingdom-dlc-district-larst-upper", "arica-kingdom-dlc-district-larst-lower"],
+        "where": "Vitual XRing 商店、游戏内",
+        "desc": "叁哲区 127 km²、雨特区 138 km²、拉尔斯特上旗 33 km²、下旗 25 km²，共省 25 VTX。",
+    },
     "arica-kingdom-dlc-metro-collection": {
         "name": "地铁号线集合",
         "price": "2250.00",
@@ -110,20 +119,21 @@ DLC = {
         "bundle": [
             "arica-kingdom-dlc-metro-2", "arica-kingdom-dlc-metro-3",
             "arica-kingdom-dlc-metro-4", "arica-kingdom-dlc-metro-5",
-            "arica-kingdom-dlc-metro-6",
+            "arica-kingdom-dlc-metro-6", "arica-kingdom-dlc-metro-7",
         ],
         "where": "Vitual XRing 商店（同捆包、独立发售）、游戏内",
         "desc": "一次解锁 2–6 号线全部线路，比单买省 250.00 VTX。",
     },
+    "arica-kingdom-dlc-metro-7": {"name": "7号线地铁", "price": "500.00", "original_price": "", "where": "Vitual XRing 商店（同捆包、独立发售）、游戏内", "desc": "7号线地铁 · 含度假岛站"},
     "arica-kingdom-dlc-metro-2": {"name": "2号线地铁", "price": "500.00", "original_price": "", "where": "Vitual XRing 商店（同捆包、独立发售）、游戏内", "desc": "2号线地铁。"},
     "arica-kingdom-dlc-metro-3": {"name": "3号线地铁", "price": "500.00", "original_price": "", "where": "Vitual XRing 商店（同捆包、独立发售）、游戏内", "desc": "3号线地铁。"},
     "arica-kingdom-dlc-metro-4": {"name": "4号线地铁", "price": "500.00", "original_price": "", "where": "Vitual XRing 商店（同捆包、独立发售）、游戏内", "desc": "4号线地铁。"},
     "arica-kingdom-dlc-metro-5": {"name": "5号线地铁", "price": "500.00", "original_price": "", "where": "Vitual XRing 商店（同捆包、独立发售）、游戏内", "desc": "5号线地铁。"},
     "arica-kingdom-dlc-metro-6": {"name": "6号线地铁", "price": "500.00", "original_price": "", "where": "Vitual XRing 商店（同捆包、独立发售）、游戏内", "desc": "6号线地铁。"},
-    "arica-kingdom-dlc-district-sanzhe": {"name": "伊吾市叁哲区 [即将推出]", "price": "0.00", "original_price": "", "where": "即将推出", "desc": "伊吾市叁哲区 · 即将推出"},
-    "arica-kingdom-dlc-district-yute": {"name": "伊吾市雨特区 [即将推出]", "price": "0.00", "original_price": "", "where": "即将推出", "desc": "伊吾市雨特区 · 即将推出"},
-    "arica-kingdom-dlc-district-larst-upper": {"name": "伊吾市拉尔斯特上旗 [即将推出]", "price": "0.00", "original_price": "", "where": "即将推出", "desc": "伊吾市拉尔斯特上旗 · 即将推出"},
-    "arica-kingdom-dlc-district-larst-lower": {"name": "伊吾市拉尔斯特下旗 [即将推出]", "price": "0.00", "original_price": "", "where": "即将推出", "desc": "伊吾市拉尔斯特下旗 · 即将推出"},
+    "arica-kingdom-dlc-district-sanzhe": {"name": "伊吾市叁哲区 [即将推出]", "price": "50.00", "original_price": "", "where": "Vitual XRing 商店、游戏内", "desc": "伊吾市叁哲区 · 即将推出"},
+    "arica-kingdom-dlc-district-yute": {"name": "伊吾市雨特区 [即将推出]", "price": "50.00", "original_price": "", "where": "Vitual XRing 商店、游戏内", "desc": "伊吾市雨特区 · 即将推出"},
+    "arica-kingdom-dlc-district-larst-upper": {"name": "伊吾市拉尔斯特上旗 [即将推出]", "price": "50.00", "original_price": "", "where": "Vitual XRing 商店、游戏内", "desc": "伊吾市拉尔斯特上旗 · 即将推出"},
+    "arica-kingdom-dlc-district-larst-lower": {"name": "伊吾市拉尔斯特下旗 [即将推出]", "price": "50.00", "original_price": "", "where": "Vitual XRing 商店、游戏内", "desc": "伊吾市拉尔斯特下旗 · 即将推出"},
 }
 
 # Items whose "where" is "无" are implemented as reserved content and cannot be bought.

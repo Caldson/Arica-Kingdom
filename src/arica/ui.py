@@ -202,13 +202,17 @@ def property_screen(app):
 
 
 def ticket_screen(app):
+    line = getattr(app, "current_line", 1)
+    sts = [st.name for st in W.ALL_LINES.get(line, W.ALL_LINES[1])["stations"] if st.open]
+    here = getattr(app, "current_station", "") or "-"
     items = [
-        {"label": "单程票", "sub": "1号线 · $1.00", "price": "$1.00", "action": "buy_ticket"},
-        {"label": "查看1号线线路图", "action": "metro_map"},
+        {"label": f"{line}号线单程票", "sub": f"当前站 {here} · $1.00", "price": "$1.00", "action": "buy_ticket"},
+        {"label": f"查看{line}号线线路图", "action": "metro_map"},
         {"label": "离开", "action": "close"},
     ]
-    return Screen("ticket", "1号线 · 自动售票机", items, footer="↑↓ 选择   Enter 确认   Esc 返回",
-                  detail="1号线：三奇站 — 伊甸路站 — 五区站（暂缓开通）— 北海道站（暂缓开通）— 雨特萨大学站（暂缓开通）")
+    return Screen("ticket", f"{line}号线 · 自动售票机", items,
+                  footer="↑↓ 选择   Enter 确认   Esc 返回",
+                  detail=f"{line}号线：" + " → ".join(sts) + "\n票价 $1 · 首末班 6:00–22:00")
 
 
 def bus_screen(app):
