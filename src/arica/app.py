@@ -2787,15 +2787,6 @@ class GameApp(mglw.WindowConfig):
         w, h = ui.w, ui.h
         ui.begin()
         if self.search_active:
-            if key == K.ESCAPE:
-                self.search_active = False
-            elif key == K.BACKSPACE:
-                self.search_text = self.search_text[:-1]
-                self._search_update()
-            elif key == K.ENTER:
-                self._search_choose()
-            return
-        if self.search_active:
             pw2, ph2 = 560, 420
             px2, py2 = w / 2 - pw2 / 2, h / 2 - ph2 / 2
             ui.rect(0, 0, w, h, (0.01, 0.02, 0.04, 0.6))
