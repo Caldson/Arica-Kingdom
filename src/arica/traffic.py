@@ -172,7 +172,7 @@ class Traffic:
                                 self._add(m @ tx(px, 1.72, side * 1.31) @ sc(0.34, 0.5, 0.18),
                                           (0.92, 0.78, 0.62))
 
-    def draw(self, cam, night=0.0):
+    def draw(self, cam, night=0.0, vehicle=None):
         g = self.gfx
         self.n = 0
         for car in self.cars:
@@ -210,6 +210,19 @@ class Traffic:
                 self._add(base @ tx(0, 5.25, 0) @ sc(0.3, 0.3, 0.3), (1.0, 0.2, 0.15) if red else (0.15, 0.15, 0.15))
                 self._add(base @ tx(0, 4.85, 0) @ sc(0.3, 0.3, 0.3), (0.2, 1.0, 0.4) if green else (0.15, 0.15, 0.15))
         self.draw_trains()
+        if vehicle is not None:
+            _p, _yaw, _ebike = vehicle
+            _m = tx(float(_p[0]), 0.0, float(_p[2])) @ ry(float(_yaw))
+            _col = (0.20, 0.55, 0.85) if _ebike else (0.85, 0.25, 0.25)
+            self._add(_m @ tx(0, 0.45, 0) @ sc(1.15, 0.10, 0.10), _col)
+            self._add(_m @ tx(0, 0.75, 0) @ sc(0.75, 0.08, 0.08), _col)
+            self._add(_m @ tx(0.45, 0.55, 0) @ sc(0.08, 0.6, 0.08), _col)
+            self._add(_m @ tx(-0.05, 0.92, 0) @ sc(0.32, 0.08, 0.08), (0.15, 0.15, 0.17))
+            self._add(_m @ tx(0.55, 0.95, 0) @ sc(0.06, 0.06, 0.55), (0.18, 0.18, 0.2))
+            for _wx in (0.55, -0.55):
+                self._add(_m @ tx(_wx, 0.34, 0) @ sc(0.10, 0.62, 0.62), (0.08, 0.08, 0.09))
+            if _ebike:
+                self._add(_m @ tx(-0.20, 0.55, 0) @ sc(0.45, 0.30, 0.22), (0.25, 0.30, 0.36))
         # Charters flag: raised at sunrise (6:00), lowered at sunset (18:00)
         fx, fz = W.W(260) + 12.0, W.W(120) - 8.0
         self._add(tx(fx, 0.0, fz) @ tx(0, 3.2, 0) @ sc(0.22, 6.4, 0.22), (0.72, 0.72, 0.74))

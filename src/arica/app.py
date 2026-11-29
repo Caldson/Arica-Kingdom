@@ -2622,7 +2622,10 @@ class GameApp(mglw.WindowConfig):
                 g.draw_ground()
             if not CLI["no_city"]:
                 self.city.draw(g, self.camera, self.visible_chunks, self.visible_landmarks)
-                self.traffic.draw(self.camera, g.night)
+                _veh = None
+                if self.vehicle and self.riding and self.mode == "city":
+                    _veh = (self.player.pos, self.player.yaw, "电动车" in self.vehicle.get("name", ""))
+                self.traffic.draw(self.camera, g.night, _veh)
                 self.bottles.draw(self.camera, self.player.pos, g.night)
                 if self.preset == "high":
                     self.city.draw_far(g, self.camera)
@@ -3306,10 +3309,29 @@ class GameApp(mglw.WindowConfig):
             for _i in range(len(_track) - 1):
                 x1, z1 = W.W(_track[_i][0]), W.W(_track[_i][1])
                 x2, z2 = W.W(_track[_i + 1][0]), W.W(_track[_i + 1][1])
-                if abs(z1 - pz) > radius_m * 2 and abs(z2 - pz) > radius_m * 2:
-                    continue
-                ui.line(cx + (x1 - px) * scale, cy - (z1 - pz) * scale,
-                        cx + (x2 - px) * scale, cy - (z2 - pz) * scale, 1.5, (0.35, 0.62, 1.0, 0.5))
+                xa, ya = cx + (x1 - px) * scale, cy - (z1 - pz) * scale
+                xb, yb = cx + (x2 - px) * scale, cy - (z2 - pz) * scale
+                x0, y0, x3, y3 = mx + 5, my + 5, mx + size - 5, my + size - 5
+                t0, t1 = 0.0, 1.0
+                dx, dy = xb - xa, yb - ya
+                ok = True
+                for pp, qq in ((-dx, xa - x0), (dx, x3 - xa), (-dy, ya - y0), (dy, y3 - ya)):
+                    if abs(pp) < 1e-9:
+                        if qq < 0:
+                            ok = False
+                            break
+                    else:
+                        t = qq / pp
+                        if pp < 0:
+                            t0 = max(t0, t)
+                        else:
+                            t1 = min(t1, t)
+                        if t0 > t1:
+                            ok = False
+                            break
+                if ok:
+                    ui.line(xa + t0 * dx, ya + t0 * dy, xa + t1 * dx, ya + t1 * dy,
+                            1.5, (0.35, 0.62, 1.0, 0.5))
 
         # names of nearby places
         _near = []

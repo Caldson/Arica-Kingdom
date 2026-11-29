@@ -430,10 +430,7 @@ def _pois() -> list:
     out.append(POI("recruitment", "超市宣传员招募处·雨特萨", 150, 236, 6, 5, 0, {}))
     # property office
     out.append(POI("office", "东河物业·伊甸路", 57, 9, 8, 7, 0, {}))
-    # four large yards on the map edge
-    _rec = [("东", 1709, 0, "E"), ("西", -1709, 0, "W"), ("北", 0, 1709, "N"), ("南", 0, -1709, "S")]
-    for tag, rx, rz, rd in _rec:
-        out.append(POI("recycle", f"废品回收站·{tag}", rx, rz, 44, 36, 0, {"dir": rd}))
+
     # 80 small inner-city recycling points along the road network
     occupied = [(p.x, p.z) for p in out]
     _count = 0
@@ -475,8 +472,8 @@ def _pois() -> list:
     for _nm, _bx, _bz in BUS_STOPS:
         out.append(POI("bus_stop", _nm, _bx, _bz, 6, 3, 0, {}))
     # vehicle shops
-    out.append(POI("vehicle", "东河机动车店", 96, -4, 12, 9, 0, {}))
-    out.append(POI("vehicle", "三奇机动车店", -72, 22, 12, 9, 0, {}))
+    out.append(POI("vehicle", "东河自行车·电动车店", 96, -4, 12, 9, 0, {}))
+    out.append(POI("vehicle", "三奇自行车·电动车店", -72, 22, 12, 9, 0, {}))
     # ---- deconflict: keep small street furniture out of big landmarks --------
     _compounds = [p for p in out if p.kind == "compound"]
     _big = [p for p in out if p.kind in ("shop", "office", "vehicle", "university",
@@ -502,12 +499,7 @@ def _pois() -> list:
 POIS = _pois()
 POI_BY_NAME = {p.name: p for p in POIS}
 
-ACCESS_ROADS = [
-    {"axis": "x", "coord": 0, "a": 320, "b": 1709, "width": 8},
-    {"axis": "x", "coord": 0, "a": -1709, "b": -240, "width": 8},
-    {"axis": "z", "coord": 0, "a": 340, "b": 1709, "width": 8},
-    {"axis": "z", "coord": 0, "a": -1709, "b": -140, "width": 8},
-]
+ACCESS_ROADS = []
 
 
 # ------------------------------------------------------------------ blocks ----
