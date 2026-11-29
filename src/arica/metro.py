@@ -51,7 +51,9 @@ class Metro:
         for line, info in W.ALL_LINES.items():
             for i, st in enumerate(info["stations"]):
                 if st.open:
-                    self.timers[(line, st.name)] = 18.0 + (i % 5) * 7.0
+                    base = 18.0 + (i % 5) * 7.0
+                    self.timers[(line, st.name, 1)] = base
+                    self.timers[(line, st.name, -1)] = base + HEADWAY_SECONDS * 0.5
 
     def running(self):
         h = self.clock.hour
@@ -64,7 +66,8 @@ class Metro:
         t = self.trains.get(self._key(station, line))
         if t is not None and t.state == "dwell":
             return 0.0
-        return max(0.0, self.timers.get(self._key(station, line), 0.0))
+        vals = [max(0.0, self.timers.get((int(line), station, d), 0.0)) for d in (1, -1)]
+        return min(vals) if vals else 0.0
 
     def tick(self, dt):
         if not self.running():
@@ -73,10 +76,8 @@ class Metro:
             self.timers[key] -= dt
             if self.timers[key] <= 0:
                 self.timers[key] = HEADWAY_SECONDS
-                line, station = key
-                d = self.dirs.get(line, 1)
-                self.dirs[line] = -d
-                self.trains[key] = Train(station, line, d)
+                line, station, d = key
+                self.trains[(line, station)] = Train(station, line, d)
         for key, tr in list(self.trains.items()):
             tr.update(dt)
             if tr.state == "gone":
