@@ -260,7 +260,12 @@ def topup_screen(app):
 def taxi_screen(app):
     p = app.player
     near = sorted(W.POIS, key=lambda q: (W.W(q.x) - p.pos[0]) ** 2 + (W.W(q.z) - p.pos[2]) ** 2)[:12]
-    items = []
+    items = [{"label": "输入目的地（搜索名称）", "sub": "输入店名/站名/小区名后自动前往",
+              "action": "taxi_search"}]
+    if getattr(app, "taxi_dest", None) is not None:
+        items.append({"label": f"前往已选：{app.taxi_dest.name}",
+                      "sub": f"坐标 ({app.taxi_dest.x:.0f}, {app.taxi_dest.z:.0f}) · 按距离计价",
+                      "action": "taxi_start_selected"})
     for poi in near:
         items.append({"label": poi.name, "sub": "打车前往 · 按距离计价", "action": "taxi_start", "poi": poi})
     items.append({"label": "关闭", "action": "close"})

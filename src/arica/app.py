@@ -615,6 +615,7 @@ class GameApp(mglw.WindowConfig):
         if self.search_active:
             if key == K.ESCAPE:
                 self.search_active = False
+                self.taxi_search = False
             elif key == K.BACKSPACE:
                 self.search_text = self.search_text[:-1]
                 self._search_update()
@@ -624,6 +625,7 @@ class GameApp(mglw.WindowConfig):
         if self.search_active:
             if key == K.ESCAPE:
                 self.search_active = False
+                self.taxi_search = False
             elif key == K.BACKSPACE:
                 self.search_text = self.search_text[:-1]
                 self._search_update()
@@ -845,6 +847,7 @@ class GameApp(mglw.WindowConfig):
         if self.search_active:
             if key == K.ESCAPE:
                 self.search_active = False
+                self.taxi_search = False
             elif key == K.BACKSPACE:
                 self.search_text = self.search_text[:-1]
                 self._search_update()
@@ -903,6 +906,7 @@ class GameApp(mglw.WindowConfig):
         if self.search_active:
             if key == K.ESCAPE:
                 self.search_active = False
+                self.taxi_search = False
             elif key == K.BACKSPACE:
                 self.search_text = self.search_text[:-1]
                 self._search_update()
@@ -948,6 +952,7 @@ class GameApp(mglw.WindowConfig):
         if self.search_active:
             if key == K.ESCAPE:
                 self.search_active = False
+                self.taxi_search = False
             elif key == K.BACKSPACE:
                 self.search_text = self.search_text[:-1]
                 self._search_update()
@@ -992,6 +997,7 @@ class GameApp(mglw.WindowConfig):
         if self.search_active:
             if key == K.ESCAPE:
                 self.search_active = False
+                self.taxi_search = False
             elif key == K.BACKSPACE:
                 self.search_text = self.search_text[:-1]
                 self._search_update()
@@ -1140,6 +1146,16 @@ class GameApp(mglw.WindowConfig):
         elif action == "phone_taxi":
             self.screens.open(ui.taxi_screen(self))
             self.state = "taxi"
+        elif action == "taxi_search":
+            self.screens.close()
+            self.state = "play"
+            self.taxi_search = True
+            self.search_active = True
+            self.search_text = ""
+            self.search_results = []
+        elif action == "taxi_start_selected":
+            if self.taxi_dest is not None:
+                self._start_taxi(self.taxi_dest)
         elif action == "taxi_start":
             self._start_taxi(item["poi"])
         elif action == "phone_resort":
@@ -1767,6 +1783,10 @@ class GameApp(mglw.WindowConfig):
         poi = self.search_results[0]
         self.taxi_dest = poi
         self.search_active = False
+        if getattr(self, "taxi_search", False):
+            self.taxi_search = False
+            self._start_taxi(poi)
+            return
         self.toast = f"已选：{poi.name}（地图坐标 {poi.x:.0f}, {poi.z:.0f}）"
         self.toast_timer = 3.0
 
