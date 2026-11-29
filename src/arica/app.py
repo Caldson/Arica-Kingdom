@@ -2084,6 +2084,7 @@ class GameApp(mglw.WindowConfig):
             "school": "[E] %s" % best.name,
             "recycle": "[E] %s · 出售空瓶子" % best.name,
             "vehicle": "[E] %s · 购车" % best.name,
+            "vehicle_charge": "[E] %s · 充电 $5" % best.name,
             "bus_stop": "[E] %s · 公交乘车" % best.name,
             "district_gate": "[E] %s" % best.name,
             "resort_dock": "[E] %s · 登岛" % best.name,
@@ -2162,6 +2163,14 @@ class GameApp(mglw.WindowConfig):
         elif kind == "vehicle":
             self.screens.open(ui.vehicle_screen(self))
             self.state = "vehicle"
+        elif kind == "vehicle_charge":
+            if self.player.money >= 5.0:
+                self.player.money -= 5.0
+                self.money = self.player.money
+                self.toast = "充电完成 · 续航已满（-$5.00）"
+            else:
+                self.toast = "钱不够（充电 $5）"
+            self.toast_timer = 2.4
         elif kind == "resort_dock":
             self._enter_resort()
         elif kind == "bus_stop":
@@ -3121,7 +3130,7 @@ class GameApp(mglw.WindowConfig):
                 "park": (0.45, 0.9, 0.5), "university": (0.75, 0.78, 1.0),
                 "school": (0.75, 0.78, 1.0), "plaza": (0.95, 0.7, 0.4),
                 "scenic": (0.45, 0.85, 0.45), "recruitment": (1.0, 0.6, 0.3),
-                "construction": (0.9, 0.55, 0.2), "vehicle": (0.95, 0.40, 0.30),
+                "construction": (0.9, 0.55, 0.2), "vehicle": (0.95, 0.40, 0.30), "vehicle_charge": (0.25, 0.95, 0.55),
             }
             for poi in W.POIS:
                 sx, sy = ts(W.W(poi.x), W.W(poi.z))

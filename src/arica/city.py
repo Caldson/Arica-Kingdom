@@ -487,6 +487,16 @@ def build_resort_dock(b: Builder, poi):
         b.cone_i(x + 200 + i * 13.0, 0.0, z + (i % 3 - 1) * 20.0, 4.0, 3.0, 4.0, (0.25, 0.6, 0.3))
 
 
+def build_charger(b: Builder, poi):
+    x, z = W.W(poi.x), W.W(poi.z)
+    b.box_i(x, 0.0, z, 8.0, 0.2, 5.0, (0.35, 0.36, 0.40))
+    b.box_i(x, 3.2, z, 9.0, 0.25, 6.0, (0.20, 0.55, 0.40))
+    for sx in (-2.6, 2.6):
+        b.box_i(x + sx, 0.0, z - 1.2, 0.8, 2.4, 0.8, (0.85, 0.88, 0.90))
+        b.box_i(x + sx, 1.6, z - 1.2, 0.9, 0.5, 0.9, (0.25, 0.95, 0.55), emissive=0.8)
+    b.box_i(x, 2.9, z - 2.6, 4.0, 0.6, 0.12, (0.20, 0.75, 0.45), emissive=0.7)
+
+
 def build_bus_stop(b: Builder, poi):
     x, z = W.W(poi.x), W.W(poi.z)
     b.box_i(x, 0.0, z, 7.0, 0.25, 3.0, (0.55, 0.56, 0.58))
@@ -584,6 +594,7 @@ LANDMARK_BUILDERS = {
     "bike": build_bike,
     "vehicle": build_vehicle_shop,
     "bus_stop": build_bus_stop,
+    "vehicle_charge": build_charger,
     "resort_dock": build_resort_dock,
     "park": build_park,
     "compound": build_compound,
