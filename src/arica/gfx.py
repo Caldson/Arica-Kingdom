@@ -904,6 +904,16 @@ class Gfx:
             pass
         self._setup_shadow()
 
+    def set_pixelated(self, on):
+        try:
+            _f = moderngl.NEAREST if on else moderngl.LINEAR
+            if getattr(self, "scene_tex", None) is not None:
+                self.scene_tex.filter = (_f, _f)
+            if getattr(self, "refl_tex", None) is not None:
+                self.refl_tex.filter = (_f, _f)
+        except Exception:
+            pass
+
     def set_render_scale(self, scale):
         scale = max(0.35, min(1.5, float(scale)))
         if abs(scale - self.render_scale) < 1e-3:
