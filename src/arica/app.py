@@ -161,6 +161,7 @@ class GameApp(mglw.WindowConfig):
         self.search_text = ""
         self.search_results = []
         self.taxi_dest = None
+        self.guest = False
         self.taxi_ride = None
         self.map_zoom = 1.0
         self.map_center = [0.0, 0.0]
@@ -503,6 +504,8 @@ class GameApp(mglw.WindowConfig):
             print("LOGIN err", self.login["error"])
 
     def _write_save(self, silent=False):
+        if getattr(self, "guest", False):
+            return
         pos = self.player.pos
         if self.mode != "city" and self.return_pos is not None:
             # indoors: store the street position you left from, not interior coords
@@ -612,6 +615,20 @@ class GameApp(mglw.WindowConfig):
 
     def _on_press(self, key):
         K = self.wnd.keys
+        if self.state == "login" and key == K.G and not self.login.get("busy"):
+            self.guest = True
+            self.account = None
+            self.account_name = "游客"
+            self.state = "play"
+            self.playing = True
+            self.screens.close()
+            self.player.money = self.money
+            self.player.hp = self.hp
+            self.player.hunger = self.hunger
+            self._set_mouse(True)
+            self.toast = "游客模式：不能充值、不能买 DLC、不能保存"
+            self.toast_timer = 4.0
+            return
         if self.search_active:
             if key == K.ESCAPE:
                 self.search_active = False
@@ -1416,6 +1433,10 @@ class GameApp(mglw.WindowConfig):
         threading.Thread(target=run, daemon=True).start()
 
     def _open_topup(self, usd):
+        if getattr(self, "guest", False):
+            self.toast = "游客模式不能充值"
+            self.toast_timer = 2.4
+            return
         # direct in-game password login (no cross-language messaging)
         user = None
         pw = None
@@ -1470,6 +1491,10 @@ class GameApp(mglw.WindowConfig):
         self.toast_timer = 2.8
 
     def _buy_dlc(self, key):
+        if getattr(self, "guest", False):
+            self.toast = "游客模式不能购买 DLC"
+            self.toast_timer = 2.4
+            return
         info = config.DLC.get(key)
         if info is None or key in self.owned_dlc:
             return
@@ -2651,7 +2676,9 @@ class GameApp(mglw.WindowConfig):
             if not CLI["no_city"]:
                 self.city.draw(g, self.camera, self.visible_chunks, self.visible_landmarks)
                 _veh = None
-                if self.vehicle and self.riding and self.mode == "city":
+                if self.taxi_ride is not None:
+                    _veh = (self.player.pos, self.player.cam_yaw, "taxi")
+                elif self.vehicle and self.riding and self.mode == "city":
                     _veh = (self.player.pos, self.player.yaw, "电动车" in self.vehicle.get("name", ""))
                 self.traffic.draw(self.camera, g.night, _veh)
                 self.bottles.draw(self.camera, self.player.pos, g.night)
@@ -3046,6 +3073,7 @@ class GameApp(mglw.WindowConfig):
         self.search_text = ""
         self.search_results = []
         self.taxi_dest = None
+        self.guest = False
         self.taxi_ride = None
         self.map_zoom = 1.0
         self.map_center = [0.0, 0.0]

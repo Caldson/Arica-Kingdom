@@ -230,9 +230,17 @@ class Traffic:
                 self._add(base @ tx(0, 4.85, 0) @ sc(0.3, 0.3, 0.3), (0.2, 1.0, 0.4) if green else (0.15, 0.15, 0.15))
         self.draw_trains(cam)
         if vehicle is not None:
-            _p, _yaw, _ebike = vehicle
+            _p, _yaw, _kind = vehicle
             _m = tx(float(_p[0]), 0.0, float(_p[2])) @ ry(float(_yaw))
-            _col = (0.20, 0.55, 0.85) if _ebike else (0.85, 0.25, 0.25)
+            if _kind == "taxi":
+                self._add(_m @ tx(0, 0.75, 0) @ sc(4.2, 1.05, 1.9), (0.95, 0.78, 0.10))
+                self._add(_m @ tx(0, 1.45, 0) @ sc(2.1, 0.75, 1.75), (0.92, 0.80, 0.18))
+                self._add(_m @ tx(0, 1.9, 0) @ sc(0.7, 0.25, 0.5), (0.10, 0.10, 0.12))
+                for _wx in (1.4, -1.4):
+                    for _wz in (0.84, -0.84):
+                        self._add(_m @ tx(_wx, 0.3, _wz) @ sc(0.7, 0.6, 0.2), (0.05, 0.05, 0.06))
+                return
+            _ebike = bool(_kind)
             self._add(_m @ tx(0, 0.45, 0) @ sc(1.15, 0.10, 0.10), _col)
             self._add(_m @ tx(0, 0.75, 0) @ sc(0.75, 0.08, 0.08), _col)
             self._add(_m @ tx(0.45, 0.55, 0) @ sc(0.08, 0.6, 0.08), _col)
