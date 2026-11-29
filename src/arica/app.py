@@ -102,6 +102,7 @@ class GameApp(mglw.WindowConfig):
         self.hunger = config.START_HUNGER
         self.house_owned = False
         self.house_name = ""
+        self.vehicle_battery = 100.0
         self.property_target = "东河小区"
         self.ticket = False
         self.bike = None
@@ -397,6 +398,12 @@ class GameApp(mglw.WindowConfig):
                 self.hunger = float(data.get("hunger", self.hunger))
                 self.house_owned = bool(data.get("house", False))
                 self.house_name = str(data.get("house_name", "") or "")
+                _veh = data.get("vehicle")
+                if isinstance(_veh, dict) and _veh.get("name"):
+                    self.vehicle = {"name": str(_veh.get("name", "")),
+                                    "speed": float(_veh.get("speed", 1.0)),
+                                    "price": float(_veh.get("price", 0.0))}
+                self.vehicle_battery = max(0.0, min(100.0, float(data.get("battery", 100.0))))
                 self.resort_ticket = bool(data.get("resort_ticket", False))
                 self.resort_hotel_days = int(data.get("resort_hotel_days", 0) or 0)
                 self.owned_dlc.update(data.get("dlc", []))
@@ -519,6 +526,8 @@ class GameApp(mglw.WindowConfig):
             "hunger": round(float(self.player.hunger), 2),
             "house": bool(self.house_owned),
             "house_name": self.house_name,
+            "vehicle": self.vehicle,
+            "battery": round(float(getattr(self, "vehicle_battery", 100.0)), 1),
             "dlc": sorted(self.owned_dlc),
             "pos": [round(float(pos[0]) / W.S, 2), round(float(pos[2]) / W.S, 2)],
             "yaw": round(float(self.player.yaw), 3),
@@ -1968,7 +1977,16 @@ class GameApp(mglw.WindowConfig):
         colliders = self.colliders_at(p.pos)
         if self.state == "play" and not self.screens.is_open():
             if self.mode != "train" and self.taxi_ride is None:
+                _before = (p.pos[0], p.pos[2])
                 move_player(p, dt, fwd, strafe, sprint, jump, colliders)
+                if self.vehicle and getattr(self, "riding", False):
+                    _d = math.hypot(p.pos[0] - _before[0], p.pos[2] - _before[1])
+                    self.vehicle_battery = max(0.0, self.vehicle_battery - _d * 0.002)
+                    if self.vehicle_battery <= 0.0:
+                        self.riding = False
+                        p.vehicle_speed = 0.0
+                        self.toast = "电动车没电了 · 请到充电站充电"
+                        self.toast_timer = 3.0
             drain = 2.4 if (sprint and fwd > 0) else 1.0
             p.hunger = max(0.0, p.hunger - dt * drain * 100.0 / (8 * 3600.0))
             if p.hunger <= 0:
@@ -2214,7 +2232,9 @@ class GameApp(mglw.WindowConfig):
             if self.player.money >= 5.0:
                 self.player.money -= 5.0
                 self.money = self.player.money
-                self.toast = "充电完成 · 续航已满（-$5.00）"
+                self.vehicle_battery = 100.0
+                self._write_save(silent=True)
+                self.toast = "充电完成 · 电量 100%（-$5.00）"
             else:
                 self.toast = "钱不够（充电 $5）"
             self.toast_timer = 2.4
@@ -2934,6 +2954,9 @@ class GameApp(mglw.WindowConfig):
             ui.rect(bx + 30, by + 29, 230, 11, (0.15, 0.16, 0.18, 0.9), 5)
             ui.rect(bx + 30, by + 29, 230 * p.hunger / 100.0, 11, (0.95, 0.66, 0.22, 1.0), 5)
             ui.text(f"{p.hunger:.0f}%", bx + 268, by + 27, 10, (0.95, 0.9, 0.9, 0.9), shadow=False)
+            if self.vehicle and getattr(self, "riding", False):
+                ui.text(f"电量 {self.vehicle_battery:.0f}%", bx + 210, by - 22, 11,
+                        (0.55, 0.95, 0.75, 0.95), shadow=False)
             if getattr(self, "sprinting", False):
                 ui.text("助跑中", bx + 30, by - 22, 11, (0.55, 0.95, 1.0, 0.95), shadow=False)
             if self.prompt and self.state == "play" and not self.screens.is_open():
@@ -3091,7 +3114,8 @@ class GameApp(mglw.WindowConfig):
 
     def draw_worldmap(self, ui, w, h):
         ui.rect(0, 0, w, h, (0.010, 0.014, 0.024, 1.0))
-        ui.text("伊吾市术枯区 · 全图", 56, 30, 24, (1.0, 0.93, 0.72, 1.0), bold=True, shadow=False)
+        _map_title = getattr(self, "interior_title", "") if self.mode == "interior" else "伊吾市术枯区"
+        ui.text((_map_title or "伊吾市术枯区") + " · 全图", 56, 30, 24, (1.0, 0.93, 0.72, 1.0), bold=True, shadow=False)
         ui.text("154 km² · 北向上 · 滚轮缩放 · 左键拖动", w - 56, 34, 12, (0.65, 0.74, 0.88, 0.95),
                 align="right", shadow=False)
         ui.text(f"缩放 {self.map_zoom:.2f}×   P / Esc 关闭", w - 56, 54, 11,
