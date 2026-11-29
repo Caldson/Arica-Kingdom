@@ -1444,7 +1444,9 @@ class GameApp(mglw.WindowConfig):
                          f"{city['name']}·{name}", area, rural),
                          f"{city['name']} · {name} · {area} km²")
         self.state = "play"
-        self.toast = f"已到达 {city['name']}·{name}（{area} km²）"
+        _pc = getattr(self.interior, "poi_counts", {})
+        self.toast = (f"已到达 {city['name']}·{name}（{area} km²）· 小区 {_pc.get('neighborhood', 0)} / "
+                      f"学校 {_pc.get('school', 0)} / 商店 {_pc.get('shop', 0)} / 回收点 {_pc.get('recycle', 0)}")
         self.toast_timer = 3.4
 
     def _city_screen(self):
@@ -2625,6 +2627,17 @@ class GameApp(mglw.WindowConfig):
             shop = self.interior.shops[idx]
             self.screens.open(ui.shop_screen(self, shop))
             self.state = "shop"
+        elif action == "district_shop":
+            shop = interiors.SimpleShop("社区商店", "商店", [("矿泉水", 2.0, 2, "drink"),
+                    ("面包", 3.0, 10, "food"), ("能量饮料", 5.0, 4, "drink"),
+                    ("手电筒", 8.0, 0, "tool")])
+            self.screens.open(ui.shop_screen(self, shop))
+            self.state = "shop"
+        elif action == "district_recycle":
+            self.player.money += 0.5
+            self.money = self.player.money
+            self.toast = "废品回收点：售出空瓶 +$0.50"
+            self.toast_timer = 2.2
         elif action == "mall_info":
             self.toast = it.get("label", "")
             self.toast_timer = 2.0
