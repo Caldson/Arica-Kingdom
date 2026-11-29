@@ -3085,6 +3085,21 @@ class GameApp(mglw.WindowConfig):
 
     def draw_minimap(self, ui, w, h):
         size = 208
+        if self.mode == "interior" and getattr(self.interior, "kind", "") == "resort":
+            mx = w - size - 16
+            my = 92
+            ui.panel(mx, my, size, size, (0.015, 0.02, 0.035, 0.82), 10)
+            ui.text("APRICTRA 度假岛 · 酒店 50", mx + 10, my + 8, 10, (0.9, 0.95, 1.0, 0.95), shadow=False)
+            px0, pz0 = self.player.pos[0], self.player.pos[2]
+            for hx0, hz0 in getattr(self.interior, "hotels", []):
+                ddx, ddz = hx0 - px0, hz0 - pz0
+                if abs(ddx) < 700 and abs(ddz) < 700:
+                    sx0 = mx + size / 2 + ddx * (size / 1400.0)
+                    sy0 = my + size / 2 - ddz * (size / 1400.0)
+                    ui.rect(sx0 - 2, sy0 - 2, 4, 4, (0.85, 0.55, 0.95, 0.95), 1)
+            ui.rect(mx + size / 2 - 3, my + size / 2 - 3, 6, 6, (1.0, 0.25, 0.25, 1.0), 2)
+            ui.text("酒店", mx + 10, my + size - 16, 9, (0.85, 0.75, 0.95, 0.9), shadow=False)
+            return
         if self.mode == "interior" and getattr(self.interior, "kind", "") == "district":
             mx = w - size - 16
             my = 92

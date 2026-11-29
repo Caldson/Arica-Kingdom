@@ -509,10 +509,12 @@ class ResortInterior(Interior):
         b.box_i(520, -0.12, 0, 40.0, 0.16, 900.0, (0.93, 0.88, 0.72))
         # 50 hotels in a 10 x 5 grid
         colors = [(0.92, 0.92, 0.90), (0.95, 0.88, 0.72), (0.85, 0.90, 0.95), (0.94, 0.84, 0.86)]
+        self.hotels = []
         for gx in range(10):
             for gz in range(5):
                 hx = -420 + gx * 84.0
                 hz = -300 + gz * 120.0
+                self.hotels.append((hx, hz))
                 col = colors[(gx + gz) % len(colors)]
                 b.box_i(hx, 0.0, hz, 18.0, 14.0 + (gz % 3) * 3.0, 12.0, col)
                 b.box_i(hx, 13.5, hz, 19.0, 0.8, 13.0, (0.30, 0.55, 0.80), emissive=0.4)

@@ -338,6 +338,43 @@ for _ln, _info in ALL_LINES.items():
 TRANSFER_LINES = {k: sorted(v) for k, v in TRANSFER_LINES.items() if len(v) > 1}
 
 
+# 3.4.0: re-pave lines 2-6 with evenly spaced stations along the full track
+def _repave_lines():
+    for _ln in range(2, 7):
+        _info = ALL_LINES[_ln]
+        _raw = _info["track"]
+        if _raw and not isinstance(_raw[0], (list, tuple)):
+            _pts = [(_raw[i], _raw[i + 1]) for i in range(0, len(_raw) - 1, 2)]
+        else:
+            _pts = list(_raw)
+        if len(_pts) < 2:
+            continue
+        _seglen = [math.hypot(_pts[i + 1][0] - _pts[i][0], _pts[i + 1][1] - _pts[i][1])
+                   for i in range(len(_pts) - 1)]
+        _total = sum(_seglen) or 1.0
+        _n = max(7, len(_info["stations"]))
+        _names = [st.name for st in _info["stations"]]
+        _new = []
+        for _k in range(_n):
+            _target = _total * _k / (_n - 1)
+            _acc = 0.0
+            _x, _z = _pts[0]
+            for _i, _sl in enumerate(_seglen):
+                if _acc + _sl >= _target:
+                    _t = (_target - _acc) / _sl if _sl else 0.0
+                    _x = _pts[_i][0] + (_pts[_i + 1][0] - _pts[_i][0]) * _t
+                    _z = _pts[_i][1] + (_pts[_i + 1][1] - _pts[_i][1]) * _t
+                    break
+                _acc += _sl
+            _nm = _names[_k] if _k < len(_names) else f"{_ln}号线·{_k + 1}站"
+            _new.append(MetroStation(_nm, _ln, round(_x, 1), round(_z, 1), True))
+        _info["stations"] = _new
+
+
+_repave_lines()
+REPAVED_LINES = True
+
+
 def _pois() -> list:
     out = []
     for shop in SHOPS:

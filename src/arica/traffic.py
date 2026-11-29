@@ -85,6 +85,7 @@ class Traffic:
 
     def update(self, dt, clock=None):
         self.time += dt
+        self.hour = clock.hour if clock is not None else 12.0
         for car in self.cars:
             car.stop = False
             for i, ix in enumerate(self.intersections):
@@ -154,6 +155,13 @@ class Traffic:
                 red = not green
                 self._add(base @ tx(0, 5.25, 0) @ sc(0.3, 0.3, 0.3), (1.0, 0.2, 0.15) if red else (0.15, 0.15, 0.15))
                 self._add(base @ tx(0, 4.85, 0) @ sc(0.3, 0.3, 0.3), (0.2, 1.0, 0.4) if green else (0.15, 0.15, 0.15))
+        # Charters flag: raised at sunrise (6:00), lowered at sunset (18:00)
+        fx, fz = W.W(260) + 12.0, W.W(120) - 8.0
+        self._add(tx(fx, 0.0, fz) @ tx(0, 3.2, 0) @ sc(0.22, 6.4, 0.22), (0.72, 0.72, 0.74))
+        raised = 6.0 <= getattr(self, "hour", 12.0) < 18.0
+        fy = 5.6 if raised else 1.0
+        self._add(tx(fx + 1.35, fy, fz) @ sc(2.5, 1.5, 0.08), (0.86, 0.17, 0.13))
+        self._add(tx(fx + 2.2, fy + 0.45, fz) @ sc(0.5, 0.5, 0.1), (1.0, 0.95, 0.3))
         if self.n == 0:
             return
         if self.vao is None:
