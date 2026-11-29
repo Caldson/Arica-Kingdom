@@ -2249,9 +2249,6 @@ class GameApp(mglw.WindowConfig):
                 self.player.money -= 5.0
                 self.money = self.player.money
                 self.vehicle_battery = 100.0
-        self._probe_d = 0.0
-        self._probe_t = 0.0
-        self._probe_ms = 0.0
                 self._write_save(silent=True)
                 self.toast = "充电完成 · 电量 100%（-$5.00）"
             else:
