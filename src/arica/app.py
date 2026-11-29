@@ -2381,6 +2381,7 @@ class GameApp(mglw.WindowConfig):
                 ui.text("或 东河物业（伊甸路北侧）", hx + 10, 328, 10, (0.80, 0.72, 0.88, 0.9), shadow=False)
         else:
             ui.text(f"ARICA KINGDOM  {config.GAME_VERSION}", 18, h - 30, 12, (0.85, 0.88, 0.95, 0.55))
+            ui.text("© 2026 XRing Studios", w - 18, h - 30, 12, (0.85, 0.88, 0.95, 0.55), align="right")
         if self.toast_timer > 0:
             tw = ui.measure(self.toast, 15)
             ui.panel(w // 2 - tw / 2 - 16, 150, tw + 32, 34, (0.05, 0.07, 0.10, 0.88), 9)
