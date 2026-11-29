@@ -453,6 +453,28 @@ def build_vehicle_shop(b: Builder, poi):
     b.box_i(x, 4.2, z + 4.0, 6.0, 1.0, 0.2, (0.95, 0.95, 0.95), emissive=0.6)
 
 
+def build_resort_dock(b: Builder, poi):
+    x, z = W.W(poi.x), W.W(poi.z)
+    # pier
+    b.box_i(x, 0.0, z, 26.0, 0.4, 12.0, (0.45, 0.33, 0.22))
+    for i in range(45):
+        b.box_i(x + 26 + i * 6.0, 0.0, z, 6.0, 0.35, 10.0, (0.42, 0.31, 0.21))
+    # water
+    b.box_i(x + 260, -0.6, z, 520.0, 0.5, 520.0, (0.10, 0.32, 0.55), emissive=0.15)
+    # gateway sign
+    for sx in (-5.0, 5.0):
+        b.box_i(x + sx, 0.0, z - 6.0, 0.6, 7.0, 0.6, (0.85, 0.72, 0.35))
+    b.box_i(x, 7.0, z - 6.0, 12.0, 1.6, 0.8, (0.10, 0.55, 0.85), emissive=0.7)
+    # distant island silhouette
+    for i in range(22):
+        hx = x + 220 + i * 9.0
+        hz = z + (i % 5 - 2) * 16.0
+        b.box_i(hx, 0.0, hz, 10.0, 10.0 + (i % 4) * 4.0, 12.0, (0.86, 0.86, 0.88))
+        b.box_i(hx, 9.0, hz, 12.0, 1.0, 14.0, (0.25, 0.55, 0.85), emissive=0.35)
+    for i in range(14):
+        b.cone_i(x + 200 + i * 13.0, 0.0, z + (i % 3 - 1) * 20.0, 4.0, 3.0, 4.0, (0.25, 0.6, 0.3))
+
+
 def build_bus_stop(b: Builder, poi):
     x, z = W.W(poi.x), W.W(poi.z)
     b.box_i(x, 0.0, z, 7.0, 0.25, 3.0, (0.55, 0.56, 0.58))
@@ -550,6 +572,7 @@ LANDMARK_BUILDERS = {
     "bike": build_bike,
     "vehicle": build_vehicle_shop,
     "bus_stop": build_bus_stop,
+    "resort_dock": build_resort_dock,
     "park": build_park,
     "compound": build_compound,
     "plaza": build_plaza,

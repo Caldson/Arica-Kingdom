@@ -253,10 +253,25 @@ def topup_screen(app):
                   detail=f"当前余额：{bal_text} · 1 美元 = 0.05 VTX\n选择档位后会打开充值页，支付完成后游戏内会自动检测到账。")
 
 
+def resort_screen(app):
+    owned = "arica-kingdom-dlc-resort-island" in app.owned_dlc
+    items = [
+        {"label": "购买门票 $30", "sub": "凭票进入 APRICTRA 度假岛", "price": "$30.00",
+         "action": "buy_resort_ticket", "disabled": not owned},
+        {"label": "预订酒店 $75 / 天", "sub": f"已预订 {app.resort_hotel_days} 天", "price": "$75.00",
+         "action": "book_resort_hotel", "disabled": not owned},
+        {"label": "查看度假岛 DLC", "action": "resort_dlc"},
+        {"label": "关闭", "action": "close"},
+    ]
+    detail = "5 km² 度假岛：沙滩、50 家酒店、泳池、码头。" + ("" if owned else "\n需要先购买度假岛 DLC（750 VTX）。")
+    return Screen("resort", "APRICTRA 度假岛", items, footer="↑↓ 选择   Enter 确认   Esc 关闭", detail=detail)
+
+
 def phone_screen(app):
     items = [
         {"label": "电话", "sub": "拨打常用号码", "action": "phone_call"},
         {"label": "找职业", "sub": "查看可做的兼职", "action": "phone_jobs"},
+        {"label": "APRICTRA度假岛", "sub": "门票 / 酒店 / 岛屿信息", "action": "phone_resort"},
         {"label": "外卖", "sub": "点外卖（需要有房）", "action": "phone_food"},
         {"label": "接外卖单", "sub": "配送 2 分钟，完成得 $6.00", "action": "phone_delivery"},
         {"label": "收起手机", "action": "close"},

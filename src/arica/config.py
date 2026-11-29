@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 GAME_NAME = "Arica Kingdom"
-GAME_VERSION = "1.3.3v"
+GAME_VERSION = "2.0.0v"
 GAME_PRICE_VTX = "750.00"
 SAVE_VERSION = 3
 
@@ -120,6 +120,10 @@ DLC = {
     "arica-kingdom-dlc-metro-4": {"name": "4号线地铁", "price": "500.00", "original_price": "", "where": "Vitual XRing 商店（同捆包、独立发售）、游戏内", "desc": "4号线地铁。"},
     "arica-kingdom-dlc-metro-5": {"name": "5号线地铁", "price": "500.00", "original_price": "", "where": "Vitual XRing 商店（同捆包、独立发售）、游戏内", "desc": "5号线地铁。"},
     "arica-kingdom-dlc-metro-6": {"name": "6号线地铁", "price": "500.00", "original_price": "", "where": "Vitual XRing 商店（同捆包、独立发售）、游戏内", "desc": "6号线地铁。"},
+    "arica-kingdom-dlc-district-sanzhe": {"name": "伊吾市叁哲区 [即将推出]", "price": "0.00", "original_price": "", "where": "即将推出", "desc": "伊吾市叁哲区 · 即将推出"},
+    "arica-kingdom-dlc-district-yute": {"name": "伊吾市雨特区 [即将推出]", "price": "0.00", "original_price": "", "where": "即将推出", "desc": "伊吾市雨特区 · 即将推出"},
+    "arica-kingdom-dlc-district-larst-upper": {"name": "伊吾市拉尔斯特上旗 [即将推出]", "price": "0.00", "original_price": "", "where": "即将推出", "desc": "伊吾市拉尔斯特上旗 · 即将推出"},
+    "arica-kingdom-dlc-district-larst-lower": {"name": "伊吾市拉尔斯特下旗 [即将推出]", "price": "0.00", "original_price": "", "where": "即将推出", "desc": "伊吾市拉尔斯特下旗 · 即将推出"},
 }
 
 # Items whose "where" is "无" are implemented as reserved content and cannot be bought.

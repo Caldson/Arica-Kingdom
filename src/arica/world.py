@@ -417,6 +417,8 @@ def _pois() -> list:
                 break
         if _count >= 80:
             break
+    # resort island dock (visible before buying the DLC)
+    out.append(POI("resort_dock", "APRICTRA 度假岛码头", 300, 60, 14, 10, 0, {}))
     # bus stops
     for _nm, _bx, _bz in BUS_STOPS:
         out.append(POI("bus_stop", _nm, _bx, _bz, 6, 3, 0, {}))

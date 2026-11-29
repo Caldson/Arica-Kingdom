@@ -371,6 +371,74 @@ class TrainCar(Interior):
         self.add_point(-9.0, 0.0, 2.2, "车门", "train_door")
 
 
+class ResortInterior(Interior):
+    kind = "resort"
+    title = "APRICTRA 度假岛"
+
+    def build(self):
+        b = self.builder
+        # beach / island ground
+        b.box_i(0, -0.15, 0, 1500.0, 0.3, 1000.0, (0.86, 0.80, 0.60))
+        b.box_i(0, -0.08, 0, 1400.0, 0.12, 900.0, (0.55, 0.78, 0.42))
+        # sea on the east side
+        b.box_i(900, -0.35, 0, 800.0, 0.3, 1400.0, (0.10, 0.34, 0.58), emissive=0.15)
+        b.box_i(520, -0.12, 0, 40.0, 0.16, 900.0, (0.93, 0.88, 0.72))
+        # 50 hotels in a 10 x 5 grid
+        colors = [(0.92, 0.92, 0.90), (0.95, 0.88, 0.72), (0.85, 0.90, 0.95), (0.94, 0.84, 0.86)]
+        for gx in range(10):
+            for gz in range(5):
+                hx = -420 + gx * 84.0
+                hz = -300 + gz * 120.0
+                col = colors[(gx + gz) % len(colors)]
+                b.box_i(hx, 0.0, hz, 18.0, 14.0 + (gz % 3) * 3.0, 12.0, col)
+                b.box_i(hx, 13.5, hz, 19.0, 0.8, 13.0, (0.30, 0.55, 0.80), emissive=0.4)
+                for wx in (-5.0, 0.0, 5.0):
+                    b.box_i(hx + wx, 6.0, hz + 6.05, 3.0, 1.3, 0.1, (0.35, 0.55, 0.70), emissive=0.2)
+                b.box_i(hx, 2.2, hz + 6.1, 4.0, 2.4, 0.2, (0.20, 0.45, 0.75))
+        # pool
+        b.box_i(-100, 0.02, 240, 160.0, 0.2, 70.0, (0.25, 0.62, 0.85), emissive=0.2)
+        b.box_i(-100, 0.10, 240, 170.0, 0.1, 80.0, (0.92, 0.90, 0.86))
+        # palms
+        for i in range(40):
+            px = -600 + (i * 97) % 1200
+            pz = -420 + (i * 61) % 820
+            b.box_i(px, 0.0, pz, 0.5, 7.0, 0.5, (0.42, 0.30, 0.18))
+            for a in range(5):
+                ang = a * 1.2566
+                b.cone_i(px + math.cos(ang) * 2.2, 7.0, pz + math.sin(ang) * 2.2,
+                         2.8, 1.2, 2.8, (0.22, 0.62, 0.28))
+        # beach umbrellas
+        for i in range(24):
+            bx = 480 + (i % 6) * 30.0
+            bz = -300 + (i // 6) * 90.0
+            b.box_i(bx, 0.0, bz, 0.2, 2.6, 0.2, (0.9, 0.9, 0.9))
+            b.cone_i(bx, 2.6, bz, 3.4, 0.8, 3.4, (0.92, 0.45, 0.35))
+            b.box_i(bx + 1.6, 0.3, bz, 2.4, 0.12, 1.0, (0.95, 0.92, 0.85))
+        # pier / spawn
+        b.box_i(0, 0.0, 430, 26.0, 0.4, 40.0, (0.45, 0.33, 0.22))
+        b.box_i(0, 0.0, 470, 12.0, 0.4, 24.0, (0.45, 0.33, 0.22))
+        # sky backdrop panels (interiors have no sky dome)
+        b.box_i(0, 60.0, -320.0, 1900.0, 220.0, 6.0, (0.42, 0.68, 0.92), emissive=1.0)
+        b.box_i(-900, 60.0, 0, 6.0, 220.0, 1500.0, (0.42, 0.68, 0.92), emissive=1.0)
+        b.box_i(900, 60.0, 0, 6.0, 220.0, 1500.0, (0.42, 0.68, 0.92), emissive=1.0)
+        # beach bar near the spawn
+        b.box_i(-40, 0.0, 330, 18.0, 4.5, 10.0, (0.92, 0.88, 0.80))
+        b.box_i(-40, 4.5, 330, 20.0, 0.6, 12.0, (0.95, 0.70, 0.25), emissive=0.5)
+        for i in range(14):
+            px = -90 + i * 14.0
+            pz = 250 + (i % 3) * 26.0
+            b.box_i(px, 0.0, pz, 0.5, 7.0, 0.5, (0.42, 0.30, 0.18))
+            for a in range(5):
+                ang = a * 1.2566
+                b.cone_i(px + math.cos(ang) * 2.2, 7.0, pz + math.sin(ang) * 2.2,
+                         2.8, 1.2, 2.8, (0.22, 0.62, 0.28))
+        self.spawn = (0.0, 0.0, 320.0)
+        self.spawn_yaw = math.pi
+        self.add_exit(0.0, 500.0, "返回码头")
+        self.add_point(-100.0, 205.0, 22.0, "酒店前台 · 入住/睡觉", "resort_hotel")
+        self.add_point(-100.0, 300.0, 14.0, "泳池吧 · 喝一杯", "resort_bar")
+
+
 class HomeInterior(Interior):
     kind = "home"
     title = "东河小区 · 我的家"
@@ -429,6 +497,10 @@ def build_platform(gfx, station, train_state=None, line=1):
 
 def build_train(gfx, line=1):
     return TrainCar(gfx, line)
+
+
+def build_resort(gfx):
+    return ResortInterior(gfx)
 
 
 def build_home(gfx):

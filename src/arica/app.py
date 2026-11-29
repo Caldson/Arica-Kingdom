@@ -140,12 +140,16 @@ class GameApp(mglw.WindowConfig):
         self.screens = ui.Screens()
         self.metro = metro_mod.Metro(self.clock)
         self.mode = "city"
+        self.resort_inside = False
         self.interior = None
         self.interior_title = ""
         self.return_pos = None
         self.return_yaw = 0.0
         self.current_station = None
         self.phone_owned = False
+        self.resort_ticket = False
+        self.resort_hotel_days = 0
+        self.resort_inside = False
         self.vehicle = None
         self.riding = False
         self.vtx_balance = None
@@ -213,6 +217,9 @@ class GameApp(mglw.WindowConfig):
         if CLI.get("map_zoom"):
             self.map_zoom = float(CLI["map_zoom"])
             self.map_center = [float(CLI.get("map_cx", 0.0)), float(CLI.get("map_cz", 0.0))]
+        if CLI.get("resort_test"):
+            self.resort_ticket = True
+            self._enter_resort()
         if CLI.get("line_shot"):
             _n = int(CLI["line_shot"])
             _st = W.ALL_LINES[_n]["stations"][0]
@@ -380,6 +387,8 @@ class GameApp(mglw.WindowConfig):
                 self.hunger = float(data.get("hunger", self.hunger))
                 self.house_owned = bool(data.get("house", False))
                 self.house_name = str(data.get("house_name", "") or "")
+                self.resort_ticket = bool(data.get("resort_ticket", False))
+                self.resort_hotel_days = int(data.get("resort_hotel_days", 0) or 0)
                 self.owned_dlc.update(data.get("dlc", []))
                 self.inventory.from_save(data.get("inv", []))
                 self.bottles.taken.update(data.get("bottles", []))
@@ -499,6 +508,8 @@ class GameApp(mglw.WindowConfig):
             "bottles": sorted(self.bottles.taken)[:4000],
             "minimap": True,
             "ticket": bool(self.ticket),
+            "resort_ticket": bool(self.resort_ticket),
+            "resort_hotel_days": int(self.resort_hotel_days),
         }
         path = self._save_path()
         tmp = path + ".tmp"
@@ -897,6 +908,37 @@ class GameApp(mglw.WindowConfig):
         elif action == "phone_jobs":
             self.screens.open(ui.job_screen(self, W.POI_BY_NAME.get("超市宣传员招募处·中央")))
             self.state = "job"
+        elif action == "phone_resort":
+            self.screens.open(ui.resort_screen(self))
+            self.state = "resort"
+        elif action == "buy_resort_ticket":
+            if "arica-kingdom-dlc-resort-island" not in self.owned_dlc:
+                self.toast = "需要先购买度假岛 DLC"
+                self.toast_timer = 2.4
+            elif self.player.money >= 30.0:
+                self.player.money -= 30.0
+                self.money = self.player.money
+                self.resort_ticket = True
+                self.toast = "门票购买成功 · 去 APRICTRA 码头登岛"
+                self.toast_timer = 3.0
+                self._write_save(silent=True)
+            else:
+                self.toast = "钱不够（门票 $30）"
+                self.toast_timer = 1.8
+        elif action == "book_resort_hotel":
+            if self.player.money >= 75.0:
+                self.player.money -= 75.0
+                self.money = self.player.money
+                self.resort_hotel_days += 1
+                self.toast = f"酒店预订成功 · 共 {self.resort_hotel_days} 天"
+                self.toast_timer = 2.8
+                self._write_save(silent=True)
+            else:
+                self.toast = "钱不够（酒店 $75/天）"
+                self.toast_timer = 1.8
+        elif action == "resort_dlc":
+            self.screens.open(ui.dlc_screen(self))
+            self.state = "dlc"
         elif action == "phone_food":
             if not self.house_owned:
                 self.toast = "需要先买房，外卖才能送到家"
@@ -1040,6 +1082,24 @@ class GameApp(mglw.WindowConfig):
         self.toast = f"已上车 · 前往 {name}（约 {int(secs)} 秒）"
         self.toast_timer = 3.0
         self._write_save(silent=True)
+
+    def _enter_resort(self):
+        if "arica-kingdom-dlc-resort-island" not in self.owned_dlc and not self.grant_all:
+            self.toast = "度假岛是 DLC 内容 · 购买后才能在手机 APP 购票登岛"
+            self.toast_timer = 3.2
+            self.screens.open(ui.dlc_screen(self))
+            self.state = "dlc"
+            return
+        if not self.resort_ticket:
+            self.toast = "请先在手机「APRICTRA度假岛」APP 购买门票（$30）"
+            self.toast_timer = 3.2
+            return
+        self.resort_ticket = False
+        self._save_return()
+        self.resort_inside = True
+        self._enter_room(interiors.build_resort(self.gfx), "APRICTRA 度假岛")
+        self.toast = "已登岛 · 沙滩、50 家酒店、泳池随便逛"
+        self.toast_timer = 3.2
 
     def _buy_vehicle(self, veh):
         p = self.player
@@ -1274,6 +1334,9 @@ class GameApp(mglw.WindowConfig):
             elif kind == "compound":
                 z = z - W.W(poi.d) * 0.5 - 2.0
                 radius = 7.0
+            elif kind == "resort_dock":
+                z = z - W.W(poi.d) * 0.5 - 3.0
+                radius = 9.0
             elif kind == "bus_stop":
                 z = z - W.W(poi.d) * 0.5 - 1.6
                 radius = 6.0
@@ -1664,6 +1727,7 @@ class GameApp(mglw.WindowConfig):
             "recycle": "[E] %s · 出售空瓶子" % best.name,
             "vehicle": "[E] %s · 购车" % best.name,
             "bus_stop": "[E] %s · 公交乘车" % best.name,
+            "resort_dock": "[E] %s · 登岛" % best.name,
         }
         if k == "compound":
             if self.house_owned and (not self.house_name or self.house_name == best.name):
@@ -1739,9 +1803,13 @@ class GameApp(mglw.WindowConfig):
         elif kind == "vehicle":
             self.screens.open(ui.vehicle_screen(self))
             self.state = "vehicle"
+        elif kind == "resort_dock":
+            self._enter_resort()
         elif kind == "bus_stop":
             self.screens.open(ui.bus_screen(self))
             self.state = "bus"
+        elif kind == "resort_dock":
+            self._enter_resort()
         elif kind == "bike":
             if not self.bike and not self.clock.is_open(poi.data.get("open", "0:00"), poi.data.get("close", "23:59")):
                 self.toast = f"{poi.name} 已结束营业（{poi.data.get('open')}—{poi.data.get('close')}）"
@@ -1936,6 +2004,7 @@ class GameApp(mglw.WindowConfig):
             self.player.pos = self.return_pos.copy()
             self.player.yaw = self.return_yaw
         self.mode = "city"
+        self.resort_inside = False
         self.interior = None
         self.train_ride = None
         self.fade = 0.0 if CLI["shot"] else 0.7
@@ -2002,6 +2071,28 @@ class GameApp(mglw.WindowConfig):
             else:
                 self.toast = "列车运行中 · 请等待到站"
                 self.toast_timer = 1.5
+        elif action == "resort_hotel":
+            if self.resort_hotel_days > 0:
+                self.resort_hotel_days -= 1
+                self.player.hp = 100.0
+                self.hp = 100.0
+                self.player.hunger = min(100.0, self.player.hunger + 25)
+                self.hunger = self.player.hunger
+                self._write_save(silent=True)
+                self.toast = f"酒店入住 · 已休息（剩余 {self.resort_hotel_days} 天）"
+            else:
+                self.toast = "请先在手机 APP 预订酒店（$75/天）"
+            self.toast_timer = 3.0
+        elif action == "resort_bar":
+            if self.player.money >= 5.0:
+                self.player.money -= 5.0
+                self.money = self.player.money
+                self.player.hunger = min(100.0, self.player.hunger + 12)
+                self.hunger = self.player.hunger
+                self.toast = "泳池吧 · 冰饮 +12 饱食（-$5）"
+            else:
+                self.toast = "钱不够"
+            self.toast_timer = 2.0
         elif action == "home_sleep":
             self._write_save()
             self.player.hp = 100.0
@@ -2154,7 +2245,10 @@ class GameApp(mglw.WindowConfig):
             self.ctx.clear(0.01, 0.011, 0.015, 1.0, depth=1.0)
             g._last_cam = self.camera
             if self.interior is not None:
+                old_fog = g.fog_density
+                g.fog_density = min(old_fog, 0.0006)
                 self.interior.draw(self.camera)
+                g.fog_density = old_fog
             self._draw_interior_npcs()
         if self.playing:
             self.draw_player(dt)
@@ -2338,7 +2432,10 @@ class GameApp(mglw.WindowConfig):
                 tw = ui.measure(self.prompt, 16)
                 ui.panel(w // 2 - tw / 2 - 18, h - 168, tw + 36, 38, (0.02, 0.03, 0.05, 0.78), 10)
                 ui.text(self.prompt, w // 2, h - 158, 16, (1.0, 0.95, 0.8, 1.0), align="center", shadow=False)
-            if self.mode == "interior":
+            if getattr(self.interior, "kind", "") == "resort":
+                ui.text("APRICTRA 度假岛 · 5 km² · 酒店 %d 天" % self.resort_hotel_days,
+                        20, 56, 14, (0.95, 0.90, 0.70, 0.95))
+            elif self.mode == "interior":
                 kiosk = getattr(self.interior, "kind", "")
                 if kiosk in ("station", "platform", "train"):
                     self.draw_line1_badge(ui, 20, 52, 20)

@@ -1,0 +1,15 @@
+﻿import pathlib
+p = pathlib.Path("src/arica/interiors.py")
+s = p.read_text(encoding="utf-8")
+s = s.replace('''        self.spawn = (0.0, 0.0, 440.0)
+        self.spawn_yaw = math.pi''','''        # sky backdrop panels (interiors have no sky dome)
+        b.box_i(0, 60.0, -560.0, 1900.0, 220.0, 6.0, (0.42, 0.68, 0.92), emissive=1.0)
+        b.box_i(-900, 60.0, 0, 6.0, 220.0, 1500.0, (0.42, 0.68, 0.92), emissive=1.0)
+        b.box_i(900, 60.0, 0, 6.0, 220.0, 1500.0, (0.42, 0.68, 0.92), emissive=1.0)
+        # beach bar near the spawn
+        b.box_i(-40, 0.0, 330, 18.0, 4.5, 10.0, (0.92, 0.88, 0.80))
+        b.box_i(-40, 4.5, 330, 20.0, 0.6, 12.0, (0.95, 0.70, 0.25), emissive=0.5)
+        self.spawn = (0.0, 0.0, 320.0)
+        self.spawn_yaw = math.pi''')
+p.write_text(s, encoding="utf-8")
+print("resort visuals")
