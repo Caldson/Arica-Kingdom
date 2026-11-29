@@ -358,13 +358,23 @@ class TrainCar(Interior):
             b.box_i(0, h + 2.2, 0, w + 20.0, 0.3, d + 16.0, (0.55, 0.75, 0.95), emissive=0.9)
         # side walls with windows
         for side in (-1, 1):
-            b.box_i(0, 0.0, side * d * 0.5, w, 1.0, 0.12, (0.72, 0.76, 0.8))
-            b.box_i(0, 1.0, side * d * 0.5, w, 1.3, 0.08, (0.14, 0.20, 0.26))
+            if self.open_air:
+                b.box_i(0, 0.0, side * d * 0.5, w, 1.0, 0.12, (0.72, 0.76, 0.8))
+            else:
+                b.box_i(0, 0.0, side * d * 0.5, w, 1.0, 0.12, (0.72, 0.76, 0.8))
+                b.box_i(0, 1.0, side * d * 0.5, w, 1.3, 0.08, (0.14, 0.20, 0.26))
             for i in range(7):
                 x = -8.5 + i * 2.8
                 b.box_i(x, 1.05, side * (d * 0.5 - 0.03), 2.1, 1.05, 0.05, (0.55, 0.78, 0.95), emissive=0.55)
         # seats
         lcol = W.LINE_COLORS.get(self.line, (0.24, 0.42, 0.62))
+        if self.open_air:
+            for i in range(12):
+                sx = -10.0 + i * 1.8
+                for side in (-1, 1):
+                    hgt = 6.0 + (i % 4) * 4.0
+                    b.box_i(sx * 2.4, 0.0, side * 9.0, 2.0, hgt, 2.0,
+                            (0.55, 0.58, 0.62) if i % 2 else (0.72, 0.66, 0.55))
         for side in (-1, 1):
             b.box_i(0, 0.45, side * 0.85, w * 0.86, 0.16, 0.9, lcol)
             b.box_i(0, 0.6, side * (d * 0.5 - 0.18), w * 0.86, 0.7, 0.16, (0.20, 0.38, 0.58))
