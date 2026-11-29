@@ -1424,23 +1424,19 @@ class GameApp(mglw.WindowConfig):
             print("topup login skipped", exc)
         import webbrowser
         vtx = usd * 0.05
-        url = f"https://xsmmc.caldson.us.ci/API_VTXPAY.html?amount={usd}"
-        if not user or not pw:
-            self.toast = "需要 VTX 登录密码才能充值"
-            self.toast_timer = 2.4
+        if not user or not pw or not self.vtx_token:
+            self.toast = "需要先登录 VTX 账户才能充值"
+            self.toast_timer = 2.6
             return
+        url = f"https://xsmmc.caldson.us.ci/API_VTXPAY.html?amount={usd}&user={user}"
         self._topup_pending = {"usd": usd, "vtx": vtx, "before": self.vtx_balance,
                                "at": time.time()}
         self._topup_checked = time.time() + 1.0
         try:
-            from . import vtx_sdk
-            api = vtx_sdk.VTX("https://xsmmc.caldson.us.ci")
-            api.set_token(self.vtx_token)
-            api.pay(f"{vtx:.2f}", "XRing", f"Arica Kingdom ${usd} 充值",
-                    name=(self.account or "player")[:20], password=pw)
-            self.toast = f"充值已提交：${usd} → {vtx:.2f} VTX"
+            webbrowser.open(url)
+            self.toast = f"已打开充值页：${usd} → {vtx:.2f} VTX · 支付后自动到账"
         except Exception as exc:
-            self.toast = f"充值失败：{exc}"
+            self.toast = f"无法打开充值页：{exc}"
         self.toast_timer = 3.5
         self._refresh_balance()
 
