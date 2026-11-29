@@ -816,9 +816,11 @@ class GameApp(mglw.WindowConfig):
 
     def _close_screen(self):
         state = self.state
-        self.screens.close()
         if state == "title":
+            # Esc on the title screen must not drop into a UI-less fly camera
+            self.screens.open(ui.title_screen(self))
             return
+        self.screens.close()
         # any gameplay screen/menu returns to a fully playable third-person state
         self.state = "play"
         self.playing = True
@@ -1442,6 +1444,15 @@ class GameApp(mglw.WindowConfig):
             elif now >= self._topup_checked:
                 self._topup_checked = now + 3.0
                 self._refresh_balance()
+        if CLI.get("title_esc_test"):
+            if self.frames == 5:
+                self.state = "title"
+                self.screens.open(ui.title_screen(self))
+            elif self.frames == 9:
+                print("TESC before state", self.state, "screen", self.screens.is_open())
+                self._on_press(self.wnd.keys.ESCAPE)
+                print("TESC after state", self.state, "screen", self.screens.is_open(),
+                      "playing", self.playing)
         if CLI.get("close_test"):
             if self.frames == 5:
                 self.screens.open(ui.topup_screen(self))
