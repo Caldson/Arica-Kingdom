@@ -644,6 +644,15 @@ class GameApp(mglw.WindowConfig):
                 ui.text(poi.name, px2 + 30, yy, 15, (0.85, 0.9, 1.0, 1.0), shadow=False)
                 ui.text(f"({poi.x:.0f}, {poi.z:.0f})", px2 + pw2 - 130, yy, 12, (0.6, 0.7, 0.85, 0.9), shadow=False)
             ui.text("Enter 选中   Esc 关闭", px2 + 24, py2 + ph2 - 30, 12, (0.6, 0.68, 0.8, 0.9), shadow=False)
+        if self.bus_ride is not None:
+            ui.rect(0, 0, w, 46, (0.04, 0.05, 0.07, 0.9))
+            ui.rect(0, h - 170, w, 170, (0.05, 0.06, 0.08, 0.94))
+            ui.rect(0, h - 170, w, 8, (0.35, 0.45, 0.55, 0.8))
+            ui.text("公交车 · 车内第一人称", w / 2, 14, 14, (0.9, 0.95, 1.0, 0.95), align="center", shadow=False)
+            ui.text(f"前往 {self.bus_ride['name']} · {int(self.bus_ride['left'] + 1)} 秒", w / 2, h - 150, 13,
+                    (0.75, 0.88, 1.0, 0.95), align="center", shadow=False)
+            for _sx in (w * 0.18, w * 0.82):
+                ui.rect(_sx - 3, 46, 6, h - 216, (0.10, 0.12, 0.16, 0.9))
         if self.taxi_ride is not None:
             ui.rect(0, h - 150, w, 150, (0.03, 0.035, 0.05, 0.92))
             ui.rect(0, h - 150, w, 6, (0.2, 0.3, 0.45, 0.9))
@@ -856,6 +865,15 @@ class GameApp(mglw.WindowConfig):
                 ui.text(poi.name, px2 + 30, yy, 15, (0.85, 0.9, 1.0, 1.0), shadow=False)
                 ui.text(f"({poi.x:.0f}, {poi.z:.0f})", px2 + pw2 - 130, yy, 12, (0.6, 0.7, 0.85, 0.9), shadow=False)
             ui.text("Enter 选中   Esc 关闭", px2 + 24, py2 + ph2 - 30, 12, (0.6, 0.68, 0.8, 0.9), shadow=False)
+        if self.bus_ride is not None:
+            ui.rect(0, 0, w, 46, (0.04, 0.05, 0.07, 0.9))
+            ui.rect(0, h - 170, w, 170, (0.05, 0.06, 0.08, 0.94))
+            ui.rect(0, h - 170, w, 8, (0.35, 0.45, 0.55, 0.8))
+            ui.text("公交车 · 车内第一人称", w / 2, 14, 14, (0.9, 0.95, 1.0, 0.95), align="center", shadow=False)
+            ui.text(f"前往 {self.bus_ride['name']} · {int(self.bus_ride['left'] + 1)} 秒", w / 2, h - 150, 13,
+                    (0.75, 0.88, 1.0, 0.95), align="center", shadow=False)
+            for _sx in (w * 0.18, w * 0.82):
+                ui.rect(_sx - 3, 46, 6, h - 216, (0.10, 0.12, 0.16, 0.9))
         if self.taxi_ride is not None:
             ui.rect(0, h - 150, w, 150, (0.03, 0.035, 0.05, 0.92))
             ui.rect(0, h - 150, w, 6, (0.2, 0.3, 0.45, 0.9))
@@ -905,6 +923,15 @@ class GameApp(mglw.WindowConfig):
                 ui.text(poi.name, px2 + 30, yy, 15, (0.85, 0.9, 1.0, 1.0), shadow=False)
                 ui.text(f"({poi.x:.0f}, {poi.z:.0f})", px2 + pw2 - 130, yy, 12, (0.6, 0.7, 0.85, 0.9), shadow=False)
             ui.text("Enter 选中   Esc 关闭", px2 + 24, py2 + ph2 - 30, 12, (0.6, 0.68, 0.8, 0.9), shadow=False)
+        if self.bus_ride is not None:
+            ui.rect(0, 0, w, 46, (0.04, 0.05, 0.07, 0.9))
+            ui.rect(0, h - 170, w, 170, (0.05, 0.06, 0.08, 0.94))
+            ui.rect(0, h - 170, w, 8, (0.35, 0.45, 0.55, 0.8))
+            ui.text("公交车 · 车内第一人称", w / 2, 14, 14, (0.9, 0.95, 1.0, 0.95), align="center", shadow=False)
+            ui.text(f"前往 {self.bus_ride['name']} · {int(self.bus_ride['left'] + 1)} 秒", w / 2, h - 150, 13,
+                    (0.75, 0.88, 1.0, 0.95), align="center", shadow=False)
+            for _sx in (w * 0.18, w * 0.82):
+                ui.rect(_sx - 3, 46, 6, h - 216, (0.10, 0.12, 0.16, 0.9))
         if self.taxi_ride is not None:
             ui.rect(0, h - 150, w, 150, (0.03, 0.035, 0.05, 0.92))
             ui.rect(0, h - 150, w, 6, (0.2, 0.3, 0.45, 0.9))
@@ -941,6 +968,15 @@ class GameApp(mglw.WindowConfig):
                 ui.text(poi.name, px2 + 30, yy, 15, (0.85, 0.9, 1.0, 1.0), shadow=False)
                 ui.text(f"({poi.x:.0f}, {poi.z:.0f})", px2 + pw2 - 130, yy, 12, (0.6, 0.7, 0.85, 0.9), shadow=False)
             ui.text("Enter 选中   Esc 关闭", px2 + 24, py2 + ph2 - 30, 12, (0.6, 0.68, 0.8, 0.9), shadow=False)
+        if self.bus_ride is not None:
+            ui.rect(0, 0, w, 46, (0.04, 0.05, 0.07, 0.9))
+            ui.rect(0, h - 170, w, 170, (0.05, 0.06, 0.08, 0.94))
+            ui.rect(0, h - 170, w, 8, (0.35, 0.45, 0.55, 0.8))
+            ui.text("公交车 · 车内第一人称", w / 2, 14, 14, (0.9, 0.95, 1.0, 0.95), align="center", shadow=False)
+            ui.text(f"前往 {self.bus_ride['name']} · {int(self.bus_ride['left'] + 1)} 秒", w / 2, h - 150, 13,
+                    (0.75, 0.88, 1.0, 0.95), align="center", shadow=False)
+            for _sx in (w * 0.18, w * 0.82):
+                ui.rect(_sx - 3, 46, 6, h - 216, (0.10, 0.12, 0.16, 0.9))
         if self.taxi_ride is not None:
             ui.rect(0, h - 150, w, 150, (0.03, 0.035, 0.05, 0.92))
             ui.rect(0, h - 150, w, 6, (0.2, 0.3, 0.45, 0.9))
@@ -976,6 +1012,15 @@ class GameApp(mglw.WindowConfig):
                 ui.text(poi.name, px2 + 30, yy, 15, (0.85, 0.9, 1.0, 1.0), shadow=False)
                 ui.text(f"({poi.x:.0f}, {poi.z:.0f})", px2 + pw2 - 130, yy, 12, (0.6, 0.7, 0.85, 0.9), shadow=False)
             ui.text("Enter 选中   Esc 关闭", px2 + 24, py2 + ph2 - 30, 12, (0.6, 0.68, 0.8, 0.9), shadow=False)
+        if self.bus_ride is not None:
+            ui.rect(0, 0, w, 46, (0.04, 0.05, 0.07, 0.9))
+            ui.rect(0, h - 170, w, 170, (0.05, 0.06, 0.08, 0.94))
+            ui.rect(0, h - 170, w, 8, (0.35, 0.45, 0.55, 0.8))
+            ui.text("公交车 · 车内第一人称", w / 2, 14, 14, (0.9, 0.95, 1.0, 0.95), align="center", shadow=False)
+            ui.text(f"前往 {self.bus_ride['name']} · {int(self.bus_ride['left'] + 1)} 秒", w / 2, h - 150, 13,
+                    (0.75, 0.88, 1.0, 0.95), align="center", shadow=False)
+            for _sx in (w * 0.18, w * 0.82):
+                ui.rect(_sx - 3, 46, 6, h - 216, (0.10, 0.12, 0.16, 0.9))
         if self.taxi_ride is not None:
             ui.rect(0, h - 150, w, 150, (0.03, 0.035, 0.05, 0.92))
             ui.rect(0, h - 150, w, 6, (0.2, 0.3, 0.45, 0.9))
@@ -1265,7 +1310,8 @@ class GameApp(mglw.WindowConfig):
         dest = (W.W(bx), W.W(bz))
         dist = math.hypot(dest[0] - p.pos[0], dest[1] - p.pos[2])
         secs = max(3.0, min(30.0, dist / 45.0))
-        self.bus_ride = {"name": name, "pos": dest, "left": secs, "total": secs}
+        self.bus_ride = {"name": name, "pos": dest, "left": secs, "total": secs,
+                         "from": (p.pos[0], p.pos[2])}
         self.screens.close()
         self.state = "play"
         self.toast = f"已上车 · 前往 {name}（约 {int(secs)} 秒）"
@@ -1920,6 +1966,14 @@ class GameApp(mglw.WindowConfig):
                     ride["phase"] = "move"
                     ride["left"] = metro_mod.RIDE_SECONDS
                     ride["display"] = nxt
+                if ride["phase"] == "move" and not getattr(self, "_train_open_air", False) and ride["left"] < metro_mod.RIDE_SECONDS * 0.55:
+                    self._train_open_air = True
+                    pos = self.player.pos.copy()
+                    self.interior = interiors.build_train(self.gfx, ride["line"], open_air=True)
+                    self.interior_title = f"{ride['station']} → {ride['display']} · 露天观景段"
+                    self.player.pos = pos
+                    self.toast = "列车驶入露天观景段 · 可以看窗外了"
+                    self.toast_timer = 2.6
         if self.taxi_ride is not None:
             ride = self.taxi_ride
             ride["left"] -= dt
@@ -1935,11 +1989,18 @@ class GameApp(mglw.WindowConfig):
         if self.mode == "city":
             self.traffic.update(dt, self.clock)
             if self.bus_ride is not None:
-                self.bus_ride["left"] -= dt
-                if self.bus_ride["left"] <= 0:
-                    p.pos = np.array([self.bus_ride["pos"][0], 0.0, self.bus_ride["pos"][1]], F32)
+                _br = self.bus_ride
+                _br["left"] -= dt
+                _t = 1.0 - max(0.0, _br["left"]) / max(0.1, _br.get("total", 1.0))
+                _from = _br.get("from")
+                if _from:
+                    p.pos[0] = _from[0] + (_br["pos"][0] - _from[0]) * _t
+                    p.pos[2] = _from[1] + (_br["pos"][1] - _from[1]) * _t
+                    p.cam_yaw = math.atan2(_br["pos"][0] - p.pos[0], _br["pos"][1] - p.pos[2])
+                if _br["left"] <= 0:
+                    p.pos = np.array([_br["pos"][0], 0.0, _br["pos"][1]], F32)
                     p.vel[:] = 0
-                    self.toast = f"已到达 {self.bus_ride['name']}"
+                    self.toast = f"已到达 {_br['name']}"
                     self.toast_timer = 2.6
                     self.bus_ride = None
             self.npcs.update(dt, p, colliders, self.npc_radius, self.city, self.clock,
@@ -1947,6 +2008,23 @@ class GameApp(mglw.WindowConfig):
             self.bottles.update(p.pos, list(self.chunks.keys()), radius=70.0)
             self.tpcam.update(p, colliders, dt)
         else:
+            _zone = getattr(self.interior, "escalator_zone", None)
+            if _zone is not None:
+                _x0, _z0, _x1, _z1, _dir = _zone
+                if _x0 <= p.pos[0] <= _x1 and min(_z0, _z1) <= p.pos[2] <= max(_z0, _z1):
+                    p.pos[2] += _dir * 6.0 * dt
+                    if _dir > 0 and p.pos[2] >= max(_z0, _z1):
+                        if getattr(self.interior, "kind", "") == "station":
+                            if self.ticket and self.ticket_line == self.current_line:
+                                self._enter_platform()
+                            else:
+                                p.pos[2] = min(_z0, _z1)
+                                self.toast = "需要本站车票 · 请先在售票机买票"
+                                self.toast_timer = 2.2
+                        else:
+                            self._exit_room()
+                    elif _dir < 0 and p.pos[2] <= min(_z0, _z1):
+                        self._exit_room()
             if getattr(self.interior, "kind", "") == "platform":
                 self._refresh_platform_train()
             self.tpcam.update(p, colliders, min(dt, 0.05))
@@ -2344,6 +2422,9 @@ class GameApp(mglw.WindowConfig):
                              f"{station} · {other}号线站厅")
             self.toast = f"换乘 {other}号线 · 买票后下站台"
             self.toast_timer = 2.8
+        elif action == "metro_escalator":
+            self.toast = "直接走上扶梯，会自动下到站台/回到站厅"
+            self.toast_timer = 2.2
         elif action == "metro_exit":
             self._exit_room()
         elif action == "metro_stairs":
@@ -2435,6 +2516,7 @@ class GameApp(mglw.WindowConfig):
         self.train_ride = {"line": line, "station": station, "dir": tr.direction,
                            "phase": "move", "left": metro_mod.RIDE_SECONDS,
                            "display": dest}
+        self._train_open_air = False
         self._enter_room(interiors.build_train(self.gfx, line), f"{station} → {dest} · {line}号线")
         self.mode = "train"
         term = self.metro.terminal_name(line, tr.direction)
@@ -2716,6 +2798,15 @@ class GameApp(mglw.WindowConfig):
                 ui.text(poi.name, px2 + 30, yy, 15, (0.85, 0.9, 1.0, 1.0), shadow=False)
                 ui.text(f"({poi.x:.0f}, {poi.z:.0f})", px2 + pw2 - 130, yy, 12, (0.6, 0.7, 0.85, 0.9), shadow=False)
             ui.text("Enter 选中   Esc 关闭", px2 + 24, py2 + ph2 - 30, 12, (0.6, 0.68, 0.8, 0.9), shadow=False)
+        if self.bus_ride is not None:
+            ui.rect(0, 0, w, 46, (0.04, 0.05, 0.07, 0.9))
+            ui.rect(0, h - 170, w, 170, (0.05, 0.06, 0.08, 0.94))
+            ui.rect(0, h - 170, w, 8, (0.35, 0.45, 0.55, 0.8))
+            ui.text("公交车 · 车内第一人称", w / 2, 14, 14, (0.9, 0.95, 1.0, 0.95), align="center", shadow=False)
+            ui.text(f"前往 {self.bus_ride['name']} · {int(self.bus_ride['left'] + 1)} 秒", w / 2, h - 150, 13,
+                    (0.75, 0.88, 1.0, 0.95), align="center", shadow=False)
+            for _sx in (w * 0.18, w * 0.82):
+                ui.rect(_sx - 3, 46, 6, h - 216, (0.10, 0.12, 0.16, 0.9))
         if self.taxi_ride is not None:
             ui.rect(0, h - 150, w, 150, (0.03, 0.035, 0.05, 0.92))
             ui.rect(0, h - 150, w, 6, (0.2, 0.3, 0.45, 0.9))
@@ -2738,6 +2829,15 @@ class GameApp(mglw.WindowConfig):
                 ui.text(poi.name, px2 + 30, yy, 15, (0.85, 0.9, 1.0, 1.0), shadow=False)
                 ui.text(f"({poi.x:.0f}, {poi.z:.0f})", px2 + pw2 - 130, yy, 12, (0.6, 0.7, 0.85, 0.9), shadow=False)
             ui.text("Enter 选中   Esc 关闭", px2 + 24, py2 + ph2 - 30, 12, (0.6, 0.68, 0.8, 0.9), shadow=False)
+        if self.bus_ride is not None:
+            ui.rect(0, 0, w, 46, (0.04, 0.05, 0.07, 0.9))
+            ui.rect(0, h - 170, w, 170, (0.05, 0.06, 0.08, 0.94))
+            ui.rect(0, h - 170, w, 8, (0.35, 0.45, 0.55, 0.8))
+            ui.text("公交车 · 车内第一人称", w / 2, 14, 14, (0.9, 0.95, 1.0, 0.95), align="center", shadow=False)
+            ui.text(f"前往 {self.bus_ride['name']} · {int(self.bus_ride['left'] + 1)} 秒", w / 2, h - 150, 13,
+                    (0.75, 0.88, 1.0, 0.95), align="center", shadow=False)
+            for _sx in (w * 0.18, w * 0.82):
+                ui.rect(_sx - 3, 46, 6, h - 216, (0.10, 0.12, 0.16, 0.9))
         if self.taxi_ride is not None:
             ui.rect(0, h - 150, w, 150, (0.03, 0.035, 0.05, 0.92))
             ui.rect(0, h - 150, w, 6, (0.2, 0.3, 0.45, 0.9))

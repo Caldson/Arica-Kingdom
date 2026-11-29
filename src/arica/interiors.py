@@ -242,8 +242,9 @@ class StationHall(Interior):
         for _other in W.TRANSFER_LINES.get(self.title.split(" · ")[0], []):
             if _other != self.line:
                 self.add_point(6.0, 4.0, 5.0, f"换乘 {_other}号线", "metro_transfer", line=_other)
-        self.add_point(-13.0, 3.8, 3.6, "楼梯 · 下到站台", "metro_stairs", to="platform")
-        self.add_point(12.0, 4.6, 3.2, "电梯 · 下到站台", "metro_stairs", to="platform")
+        self.add_point(-13.0, 3.8, 3.6, "扶梯 · 走上扶梯下站台", "metro_escalator")
+        self.escalator_zone = (-16.0, 3.0, -10.0, 4.6, 1.0)
+        self.add_point(12.0, 4.6, 3.2, "电梯 · 下到站台", "metro_escalator")
         self.add_point(7.0, 7.4, 2.2, "线路图 · 查看1号线", "metro_map")
         self.npcs.append({"x": 2.5, "z": -3.0, "yaw": -1.2, "skin": (0.80, 0.62, 0.5),
                           "shirt": (0.25, 0.42, 0.62), "pants": (0.2, 0.2, 0.24), "hair": (0.1, 0.09, 0.08)})
@@ -329,7 +330,8 @@ class StationPlatform(Interior):
             b.box_i(0, 2.0, -3.34, 20.0, 0.35, 0.05, lcol, emissive=0.5)
         self.spawn = (0.0, 0.0, 4.0)
         self.spawn_yaw = math.pi * 0.5
-        self.add_point(-52.0, 1.6, 2.4, "楼梯 · 回到站厅", "metro_exit", to="hall")
+        self.add_point(-52.0, 1.6, 2.4, "扶梯 · 走上扶梯回站厅", "metro_escalator")
+        self.escalator_zone = (-56.0, 1.6, -48.0, -2.0, -1.0)
         self.add_point(0.0, 7.4, 2.4, "出站 · 回到站厅", "metro_exit", to="hall")
         self.add_point(0.0, -1.4, 3.0, "等待列车 · 车门开启时可上车", "metro_wait")
         self.add_point(10.0, 7.4, 2.4, "查看列车时刻", "metro_map")
@@ -339,8 +341,10 @@ class TrainCar(Interior):
     kind = "train"
     title = "列车车厢"
 
-    def __init__(self, gfx, line=1):
+    def __init__(self, gfx, line=1, open_air=False):
         self.line = int(line)
+        self.open_air = bool(open_air)
+        self.title = "列车车厢 · 露天观景段" if self.open_air else "列车车厢"
         super().__init__(gfx)
 
     def build(self):
@@ -348,7 +352,10 @@ class TrainCar(Interior):
         w, d, h = 22.0, 2.9, 2.6
         # floor and ceiling
         b.box_i(0, 0.0, 0, w, 0.12, d, (0.30, 0.32, 0.34))
-        b.box_i(0, h, 0, w, 0.12, d, (0.82, 0.83, 0.84))
+        if not self.open_air:
+            b.box_i(0, h, 0, w, 0.12, d, (0.82, 0.83, 0.84))
+        else:
+            b.box_i(0, h + 2.2, 0, w + 20.0, 0.3, d + 16.0, (0.55, 0.75, 0.95), emissive=0.9)
         # side walls with windows
         for side in (-1, 1):
             b.box_i(0, 0.0, side * d * 0.5, w, 1.0, 0.12, (0.72, 0.76, 0.8))
