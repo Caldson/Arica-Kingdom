@@ -146,6 +146,9 @@ class UIRenderer:
         self.VW, self.VH = 1280.0, 720.0
         self.w, self.h = self.VW, self.VH
         self.k = 1.0
+        self.gui_scale = 1.0
+        self.font_scale = 1.0
+        self._fb = (1280, 720)
         self.off = (0.0, 0.0)
         self.res = (self.VW, self.VH)
         self.scale = 1.0
@@ -160,7 +163,17 @@ class UIRenderer:
         self._text_ibo = None
         self._shape_ibo = None
 
+    def set_gui_scale(self, scale):
+        self.gui_scale = max(0.75, min(3.0, float(scale)))
+        self.VW = 1280.0 / self.gui_scale
+        self.VH = 720.0 / self.gui_scale
+        self.resize(*self._fb)
+
+    def set_font_scale(self, scale):
+        self.font_scale = max(0.7, min(1.6, float(scale)))
+
     def resize(self, fw, fh):
+        self._fb = (fw, fh)
         fw, fh = max(1, fw), max(1, fh)
         self.k = max(0.35, min(4.0, min(fw / self.VW, fh / self.VH)))
         vw, vh = fw / self.k, fh / self.k
@@ -211,7 +224,7 @@ class UIRenderer:
 
     # ------------------------------------------------------------------ text
     def measure(self, text, size=16, bold=False):
-        px = max(6, int(size * self.k))
+        px = max(6, int(size * self.font_scale * self.k))
         total = 0.0
         for ch in text:
             if ch == "\n":
@@ -221,7 +234,7 @@ class UIRenderer:
         return total
 
     def wrap(self, text, max_width, size=16, bold=False):
-        px = max(6, int(size * self.k))
+        px = max(6, int(size * self.font_scale * self.k))
         lines = []
         for para in str(text).split("\n"):
             line = ""
@@ -243,9 +256,11 @@ class UIRenderer:
              align="left", max_width=None, line_height=None):
         if not text:
             return 0.0
+        _orig = size
+        size = size * self.font_scale
         px = max(6, int(size * self.k))
         lh = line_height or (size * 1.38)
-        lines = self.wrap(text, max_width, size, bold) if max_width else str(text).split("\n")
+        lines = self.wrap(text, max_width, _orig, bold) if max_width else str(text).split("\n")
         widest = 0.0
         for li, line in enumerate(lines):
             if not line:

@@ -108,6 +108,8 @@ class GameApp(mglw.WindowConfig):
         self.font_size_label = "默认"
         self.gui_scale_label = "100%"
         self.checkpoint_pass = False
+        self.render_engine = "OpenGL"
+        self.aa_mode = "自动"
         self._probe_d = 0.0
         self._probe_t = 0.0
         self._probe_ms = 0.0
@@ -1200,11 +1202,25 @@ class GameApp(mglw.WindowConfig):
             self.screens.open(ui.settings_screen(self))
         elif action == "cycle_font":
             _f = ["微", "小", "默认", "大", "巨"]
+            _sc = {"微": 0.8, "小": 0.9, "默认": 1.0, "大": 1.15, "巨": 1.3}
             self.font_size_label = _f[(_f.index(self.font_size_label) + 1) % len(_f)]
+            self.ui.set_font_scale(_sc[self.font_size_label])
             self.screens.open(ui.settings_screen(self))
         elif action == "cycle_gui":
             _g = ["100%", "125%", "150%", "175%", "225%", "250%"]
+            _sc = {"100%": 1.0, "125%": 1.25, "150%": 1.5, "175%": 1.75, "225%": 2.25, "250%": 2.5}
             self.gui_scale_label = _g[(_g.index(self.gui_scale_label) + 1) % len(_g)]
+            self.ui.set_gui_scale(_sc[self.gui_scale_label])
+            self.screens.open(ui.settings_screen(self))
+        elif action == "cycle_engine":
+            _e = ["OpenGL", "Pixel Art", "Render Dragon"]
+            self.render_engine = _e[(_e.index(self.render_engine) + 1) % len(_e)]
+            self._apply_render_engine()
+            self.screens.open(ui.settings_screen(self))
+        elif action == "cycle_aa":
+            _a = ["自动", "1", "2", "3"]
+            self.aa_mode = _a[(_a.index(self.aa_mode) + 1) % len(_a)]
+            self._apply_render_engine()
             self.screens.open(ui.settings_screen(self))
         elif action == "phone_cities" or action == "travel_cities":
             self._city_screen()
@@ -1438,6 +1454,8 @@ class GameApp(mglw.WindowConfig):
             return
         rural = area < 120 and ("拉尔斯特" in name or area < 80)
         self.checkpoint_pass = False
+        self.render_engine = "OpenGL"
+        self.aa_mode = "自动"
         self._save_return()
         self.screens.close()
         self._enter_room(interiors.build_district(self.gfx, f"{city_key}:{name}",
@@ -1448,6 +1466,20 @@ class GameApp(mglw.WindowConfig):
         self.toast = (f"已到达 {city['name']}·{name}（{area} km²）· 小区 {_pc.get('neighborhood', 0)} / "
                       f"学校 {_pc.get('school', 0)} / 商店 {_pc.get('shop', 0)} / 回收点 {_pc.get('recycle', 0)}")
         self.toast_timer = 3.4
+
+    def _apply_render_engine(self):
+        base = float(config.QUALITY[self.preset]["render_scale"])
+        if self.render_engine == "Pixel Art":
+            self.gfx.set_render_scale(0.22)
+            self.toast = "Pixel Art：低分辨率马赛克渲染，帧率大幅提升"
+        elif self.render_engine == "Render Dragon":
+            self.gfx.set_render_scale(base)
+            self.toast = "Render Dragon 即将推出，已回退 OpenGL"
+        else:
+            _mult = {"自动": 1.0, "1": 1.25, "2": 1.5, "3": 2.0}.get(self.aa_mode, 1.0)
+            self.gfx.set_render_scale(min(2.0, base * _mult))
+            self.toast = f"OpenGL · 抗锯齿 {self.aa_mode}"
+        self.toast_timer = 2.6
 
     def _city_screen(self):
         if not self.checkpoint_pass and not self.grant_all:

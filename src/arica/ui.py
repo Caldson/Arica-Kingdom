@@ -299,6 +299,8 @@ def settings_screen(app):
          "sub": "30 低配 / 60 中配 / 150 顶配 / 200", "action": "set_fpscap"},
         {"label": f"全屏：{'是' if app.fullscreen else '否'}", "action": "toggle_fullscreen"},
         {"label": f"画面：{app.preset}", "sub": "低配 / 中配 / 顶配", "action": "cycle_quality"},
+        {"label": f"渲染引擎：{getattr(app,'render_engine','OpenGL')}", "sub": "OpenGL / Pixel Art / Render Dragon", "action": "cycle_engine"},
+        {"label": f"抗锯齿：{getattr(app,'aa_mode','自动')}", "action": "cycle_aa"},
         {"label": f"字体大小：{getattr(app,'font_size_label','默认')}", "action": "cycle_font"},
         {"label": f"GUI 大小：{getattr(app,'gui_scale_label','100%')}", "action": "cycle_gui"},
         {"label": "关闭", "action": "close"},
