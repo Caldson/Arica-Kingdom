@@ -1408,7 +1408,8 @@ class GameApp(mglw.WindowConfig):
             from tkinter import simpledialog
             root = tk.Tk()
             root.withdraw()
-            user = self.account or simpledialog.askstring("VTX 账户", "请输入 VTX 登录名：", parent=root)
+            user = simpledialog.askstring("VTX 账户", "请输入 VTX 登录名：", parent=root,
+                                          initialvalue=self.account or "")
             pw = simpledialog.askstring("VTX 账户", "请输入密码：", show="•", parent=root) if user else None
             root.destroy()
             if user and pw:
