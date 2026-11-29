@@ -422,7 +422,10 @@ class NPCManager:
             gz = W.W(poi.z) + W.W(poi.d) * 0.52
             tx = W.W(poi.x) + random.uniform(-6, 6)
             tz = W.W(poi.z) + random.uniform(-6, 6)
-            self.students.append(StudentState(gx, gz, tx, tz, random.choice(UNIFORMS)))
+            import datetime as _dt
+            _monday = _dt.date.today().weekday() == 0
+            self.students.append(StudentState(gx, gz, tx, tz,
+                                              random.choice(UNIFORMS) if _monday else random.choice(SHIRTS)))
         keep = []
         for st in self.students:
             d = math.hypot(st.pos[0] - player.pos[0], st.pos[2] - player.pos[2])

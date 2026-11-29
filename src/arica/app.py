@@ -1268,6 +1268,12 @@ class GameApp(mglw.WindowConfig):
         self.toast_timer = 3.0
         self._write_save(silent=True)
 
+    def _enter_plaza(self):
+        self._save_return()
+        self._enter_room(interiors.build_plaza_mall(self.gfx), "查尔特广场 · 商场")
+        self.toast = "查尔特广场 · 8 家店 / 扶梯 / 电梯 / 停车场 / 楼梯间"
+        self.toast_timer = 3.2
+
     def _enter_resort(self):
         if "arica-kingdom-dlc-resort-island" not in self.owned_dlc and not self.grant_all:
             self.toast = "度假岛是 DLC 内容 · 购买后才能在手机 APP 购票登岛"
@@ -2066,8 +2072,7 @@ class GameApp(mglw.WindowConfig):
             self.toast = f"{poi.name} · 城市公园"
             self.toast_timer = 2.0
         elif kind == "plaza":
-            self.toast = "查尔特广场 · 五区商业中心"
-            self.toast_timer = 2.0
+            self._enter_plaza()
         elif kind == "scenic":
             self.toast = "北海道3级保护景区 · 请勿破坏植被"
             self.toast_timer = 2.5
@@ -2274,6 +2279,14 @@ class GameApp(mglw.WindowConfig):
         action = it.get("action")
         if action == "exit":
             self._exit_room()
+        elif action == "mall_shop":
+            idx = int(it.get("index", 0))
+            shop = self.interior.shops[idx]
+            self.screens.open(ui.shop_screen(self, shop))
+            self.state = "shop"
+        elif action == "mall_info":
+            self.toast = it.get("label", "")
+            self.toast_timer = 2.0
         elif action == "shop_counter":
             self.screens.open(ui.shop_screen(self, self.interior.shop))
             self.state = "shop"
