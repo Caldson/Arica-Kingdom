@@ -198,6 +198,10 @@ class GameApp(mglw.WindowConfig):
             self.wnd.close_func = self._on_close
         except Exception:
             pass
+        try:
+            self.wnd.vsync = False
+        except Exception:
+            pass
         if CLI.get("save_test"):
             self.player.pos = np.array([W.W(20.0), 0.0, W.W(30.0)], F32)
             self.player.money = 777.0

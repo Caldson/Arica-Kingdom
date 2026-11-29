@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 GAME_NAME = "Arica Kingdom"
-GAME_VERSION = "3.5.0v"
+GAME_VERSION = "3.6.0v"
 GAME_PRICE_VTX = "750.00"
 SAVE_VERSION = 3
 
@@ -19,7 +19,7 @@ QUALITY = {
         "label": "低配",
         "radius": 50.0,
         "detail_radius": 50.0,
-        "render_scale": 0.5,
+        "render_scale": 0.45,
         "bloom": False,
         "glow": False,
         "shadows": False,
@@ -38,15 +38,15 @@ QUALITY = {
         "label": "中配",
         "radius": 100.0,
         "detail_radius": 140.0,
-        "render_scale": 0.9,
+        "render_scale": 0.85,
         "bloom": True,
         "glow": True,
         "shadows": True,
         "reflections": True,
         "fog_density": 0.0062,
         "npc_radius": 100.0,
-        "npc_count": 22,
-        "fps_cap": 300,
+        "npc_count": 20,
+        "fps_cap": 75,
         "fov": 66.0,
         "density": 0.8,
         "lod": 1,
@@ -55,21 +55,21 @@ QUALITY = {
     # HIGH: top tier - supersampled, 2 km draw, full detail, dense street life.
     "high": {
         "label": "顶配",
-        "radius": 2000.0,
-        "detail_radius": 480.0,
-        "render_scale": 1.3,
-        "bloom": True,
+        "radius": 300.0,
+        "detail_radius": 200.0,
+        "render_scale": 0.7,
+        "bloom": False,
         "glow": True,
-        "shadows": True,
-        "reflections": True,
+        "shadows": False,
+        "reflections": False,
         "fog_density": 0.0011,
         "npc_radius": 220.0,
-        "npc_count": 64,
-        "fps_cap": 0,
+        "npc_count": 8,
+        "fps_cap": 200,
         "fov": 64.0,
-        "density": 1.35,
+        "density": 0.7,
         "lod": 2,
-        "shadow_size": 2048,
+        "shadow_size": 512,
     },
 }
 
