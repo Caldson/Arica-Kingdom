@@ -97,11 +97,11 @@ DLC = {
         "desc": "动态阴影与接触阴影。",
     },
     "arica-kingdom-dlc-resort-island": {
-        "name": "度假岛",
-        "price": "1000.00",
-        "original_price": "",
-        "where": "无",
-        "desc": "度假岛地图：海滩、酒店与游艇码头。（暂未上架）",
+        "name": "APRICTRA 度假岛",
+        "price": "750.00",
+        "original_price": "1000.00",
+        "where": "Vitual XRing 商店、游戏内",
+        "desc": "5 km² 度假岛：沙滩、50 家酒店、泳池与海景；手机 APP 购票 $30、酒店 $75/天。",
     },
     "arica-kingdom-dlc-metro-collection": {
         "name": "地铁号线集合",
@@ -127,7 +127,7 @@ DLC = {
 }
 
 # Items whose "where" is "无" are implemented as reserved content and cannot be bought.
-FOR_SALE = [k for k, v in DLC.items() if v["where"] != "无"]
+FOR_SALE = [k for k, v in DLC.items() if v["where"] not in ("无", "即将推出")]
 
 # ---- 0.2.0: inventory, bottles and recycling ----
 INVENTORY_SLOTS = 9
