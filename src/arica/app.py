@@ -615,19 +615,8 @@ class GameApp(mglw.WindowConfig):
 
     def _on_press(self, key):
         K = self.wnd.keys
-        if self.state == "login" and key == K.G and not self.login.get("busy"):
-            self.guest = True
-            self.account = None
-            self.account_name = "游客"
-            self.state = "play"
-            self.playing = True
-            self.screens.close()
-            self.player.money = self.money
-            self.player.hp = self.hp
-            self.player.hunger = self.hunger
-            self._set_mouse(True)
-            self.toast = "游客模式：不能充值、不能买 DLC、不能保存"
-            self.toast_timer = 4.0
+        if self.state == "login" and key == K.F9 and not self.login.get("busy"):
+            self._start_guest()
             return
         if self.search_active:
             if key == K.ESCAPE:
@@ -1431,6 +1420,20 @@ class GameApp(mglw.WindowConfig):
 
         import threading
         threading.Thread(target=run, daemon=True).start()
+
+    def _start_guest(self):
+        self.guest = True
+        self.account = None
+        self.account_name = "游客"
+        self.state = "play"
+        self.playing = True
+        self.screens.close()
+        self.player.money = self.money
+        self.player.hp = self.hp
+        self.player.hunger = self.hunger
+        self._set_mouse(True)
+        self.toast = "游客模式：不能充值、不能买 DLC、不能保存"
+        self.toast_timer = 4.0
 
     def _open_topup(self, usd):
         if getattr(self, "guest", False):
@@ -3055,7 +3058,9 @@ class GameApp(mglw.WindowConfig):
         else:
             ui.text("没有账号？请先在 Vitual XRing 网站注册", px + 40, py + 300, 12,
                     (0.6, 0.68, 0.8, 0.9), shadow=False)
-        ui.text("Enter 登录   Tab 切换输入框   Esc 退出", px + 40, py + ph - 34, 12,
+        ui.rect(px + 40, py + ph - 118, 240, 40, (0.10, 0.16, 0.24, 0.95), 8)
+        ui.text("游客模式（无需登录）", px + 56, py + ph - 108, 14, (0.8, 0.9, 1.0, 0.95), shadow=False)
+        ui.text("Enter 登录   Tab 切换输入框   F9/点击游客模式   Esc 退出", px + 40, py + ph - 34, 12,
                 (0.55, 0.62, 0.74, 0.9), shadow=False)
 
     def _open_map(self):
