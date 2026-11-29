@@ -141,7 +141,7 @@ class Traffic:
                 t = (d - s0) / ln
                 x = a[0] + (b[0] - a[0]) * t
                 z = a[1] + (b[1] - a[1]) * t
-                yaw = math.atan2(b[0] - a[0], b[1] - a[1])
+                yaw = math.atan2(-(b[1] - a[1]), b[0] - a[0])
                 return x, z, yaw
         return pts[-1][0], pts[-1][1], 0.0
 
@@ -160,15 +160,15 @@ class Traffic:
                 seg = math.hypot(bx - ax, bz - az)
                 if seg < 1.0:
                     continue
-                yaw = math.atan2(bx - ax, bz - az)
+                yaw = math.atan2(-(bz - az), bx - ax)
                 m = tx(mxp, 0.0, mzp) @ ry(yaw)
-                self._add(m @ tx(0, 6.4, 0) @ sc(seg, 0.5, 5.0), (0.60, 0.62, 0.66))
+                self._add(m @ tx(0, 3.9, 0) @ sc(seg, 0.4, 4.4), (0.60, 0.62, 0.66))
                 for side in (-1, 1):
-                    self._add(m @ tx(0, 7.1, side * 2.4) @ sc(seg, 0.9, 0.18), (0.55, 0.58, 0.62))
+                    self._add(m @ tx(0, 4.6, side * 2.1) @ sc(seg, 0.7, 0.16), (0.55, 0.58, 0.62))
                 n_p = max(1, int(seg // 36))
                 for k in range(n_p):
                     px = -seg * 0.5 + (k + 0.5) * seg / n_p
-                    self._add(m @ tx(px, 3.2, 0) @ sc(1.2, 6.4, 1.2), (0.52, 0.53, 0.56))
+                    self._add(m @ tx(px, 2.0, 0) @ sc(1.0, 4.0, 1.0), (0.52, 0.53, 0.56))
             total = sum(math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1])
                         for i in range(len(pts) - 1))
             for t_idx in range(2):
@@ -176,7 +176,7 @@ class Traffic:
                 for car in range(3):
                     x, z, yaw = self._track_at(pts, base - car * 24.0)
                     wx, wz = W.W(x), W.W(z)
-                    m = tx(wx, 7.0, wz) @ ry(yaw)
+                    m = tx(wx, 4.5, wz) @ ry(yaw)
                     self._add(m @ tx(0, 1.35, 0) @ sc(20.0, 2.5, 2.4), W.LINE_COLORS.get(li, (0.8, 0.8, 0.85)))
                     self._add(m @ tx(0, 2.6, 0) @ sc(20.4, 0.3, 2.5), (0.72, 0.75, 0.8))
                     for side in (-1, 1):
