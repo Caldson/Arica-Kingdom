@@ -282,7 +282,7 @@ class StationPlatform(Interior):
             b.box_i(0, -0.55, -4.6 + side * 0.8, w, 0.16, 0.18, (0.55, 0.55, 0.58))
         # platform edge safety lines (both sides of the track pit)
         b.road_i(0, 0.05, -2.6, w, 0.35, 0, 1, 2, 2.0)
-        b.road_i(0, 0.05, -10.0, w, 0.35, 0, 1, 2, 2.0)
+        b.road_i(0, 0.05, 2.8, w, 0.35, 0, 1, 2, 2.0)
         # station name boards hanging
         lcol = W.LINE_COLORS.get(self.line, LINE1_RED)
         for x in (-30, 0, 30):
