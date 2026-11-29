@@ -1437,7 +1437,8 @@ class GameApp(mglw.WindowConfig):
             root.destroy()
         except Exception:
             code = None
-        if code and code.strip().upper() == "CHARGOCCTVOBE":
+        _codes = {"CHARGOCCTVOBE", "CHARGOGGAGOGGMANCHAUGGAGOGGCHAUBUNAGUNGAMAUGG"}
+        if code and code.strip().upper() in _codes:
             self.owned_dlc.add("arica-kingdom-dlc-texas")
             self._write_save(silent=True)
             self.toast = "兑换成功：德克萨斯市已解锁"
