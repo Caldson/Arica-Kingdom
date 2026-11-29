@@ -315,7 +315,7 @@ class StationPlatform(Interior):
             for i in range(9):
                 x = -40.0 + i * 10.0
                 add_line_badge(b, x - 2.2, 1.85, -3.30, self.line, 0.55, 0.05)
-            for i in range(16):
+            for i in range(24):
                 x = -43.5 + i * 5.8
                 b.box_i(x, 1.45, -3.33, 3.6, 0.85, 0.05, (0.24, 0.38, 0.48), emissive=0.18)
             for i in range(9):
@@ -391,18 +391,19 @@ class DistrictInterior(Interior):
 
     def build(self):
         b = self.builder
-        side = math.sqrt(self.area) * 100.0
+        side = math.sqrt(self.area) * 220.0
         h = side * 0.5
+        self.side = side
         self.room(side, side, 60.0, floor_col=(0.50, 0.56, 0.40) if self.rural else (0.44, 0.44, 0.46),
                   wall_col=(0.55, 0.62, 0.45) if self.rural else (0.75, 0.75, 0.78),
                   accent=(0.30, 0.55, 0.30))
         if self.rural:
-            for i in range(40):
+            for i in range(70):
                 fx = -h + 60 + (i % 8) * (side / 8.5)
                 fz = -h + 60 + (i // 8) * (side / 5.5)
                 b.box_i(fx, 0.05, fz, side / 11, 0.12, side / 9,
                         (0.62, 0.52, 0.30) if i % 2 else (0.42, 0.58, 0.30))
-            for i in range(16):
+            for i in range(24):
                 fx = -h + 80 + (i % 4) * (side / 4.5)
                 fz = -h + 120 + (i // 4) * (side / 4.5)
                 b.box_i(fx, 0.0, fz, 20.0, 8.0, 14.0, (0.86, 0.80, 0.68))
@@ -410,8 +411,8 @@ class DistrictInterior(Interior):
             for i in range(6):
                 b.box_i(-h + 80 + i * (side / 6.5), 0.0, -h + 40, 12.0, 6.0, 10.0, (0.70, 0.66, 0.58))
         else:
-            for gx in range(9):
-                for gz in range(9):
+            for gx in range(13):
+                for gz in range(13):
                     bx = -h + 90 + gx * (side / 10.0)
                     bz = -h + 90 + gz * (side / 10.0)
                     if abs(bx) < 90 and abs(bz) < 90:
