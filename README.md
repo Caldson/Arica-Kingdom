@@ -1,4 +1,4 @@
-# Arica Kingdom 5.0.4v
+# Arica Kingdom 5.0.5v
 
 自由 3D 第三人称城市生存游戏。地图为阿丽卡国伊吾市术枯区，154 平方公里。
 
@@ -10,7 +10,7 @@
 
 ## 运行与登录
 
-> **唯一的游戏程序：`dist\Arica Kingdom.exe`**（不要再找 dist_new / dist2，已删除）。桌面快捷方式 `Arica Kingdom 5.0.4` 指向它。
+> **唯一的游戏程序：`dist\Arica Kingdom.exe`**（不要再找 dist_new / dist2，已删除）。桌面快捷方式 `Arica Kingdom 5.0.5` 指向它。
 
 直接双击 `Arica Kingdom.exe`。首次启动会解压运行库，可能需要几秒钟。
 
@@ -35,7 +35,7 @@ python src\main.py
 python src\main.py --preset high --shot shots/out.png --hour 16.4 --play --pos=20,-6 --look=60,40
 ```
 
-## 5.0.4 新内容
+## 5.0.5 新内容
 
 - **80 个城区废品回收点**（橙色标记）沿路网分布，另有 4 个大地图边缘回收站；
 - **P 全图支持滚轮缩放、左键拖动平移**，右下角小地图常驻；
@@ -58,7 +58,7 @@ python src\main.py --preset high --shot shots/out.png --hour 16.4 --play --pos=2
   - 未解锁时走到 2–6 号线入口会提示并打开 DLC 商店。
 - 每条线独立售票（$1）、独立站台与列车，站台/站厅/列车标识使用对应线路颜色和编号。
 
-## 5.0.4
+## 5.0.5
 
 - 每个小区都有自己的物业购房入口；
 - 地铁素材（XRing Studios Transportation）收入 `assets/transportation/`；
@@ -85,7 +85,7 @@ python src\main.py --preset high --shot shots/out.png --hour 16.4 --play --pos=2
 | F5 | 保存 |
 | Esc | 暂停菜单 |
 
-## 5.0.4 新增
+## 5.0.5 新增
 
 - **1–9 物品栏**：底部 9 格快捷栏，数字键直接使用（食物/饮料/药品），空瓶与购买品自动入栏并堆叠。
 - **大街瓶子**：人行道与路边按 **60%** 概率刷新空瓶子（每 9 m 一个刷新点），按 E 拾取，每只 **$1.00**。
