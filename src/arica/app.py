@@ -815,11 +815,17 @@ class GameApp(mglw.WindowConfig):
         self.screen_action(item.get("action", ""), item)
 
     def _close_screen(self):
-        s = self.screens.screen
+        state = self.state
         self.screens.close()
-        if self.state in ("pause", "dlc", "shop", "job", "property", "ticket", "map", "recycle"):
-            self.state = "play"
-        elif self.state == "title":
+        if state == "title":
+            return
+        # any gameplay screen/menu returns to a fully playable third-person state
+        self.state = "play"
+        self.playing = True
+        try:
+            self.tpcam.update(self.player, self.colliders_at(self.player.pos), 0.016)
+            self._set_mouse(True)
+        except Exception:
             pass
 
     def screen_action(self, action, item):
@@ -1436,6 +1442,15 @@ class GameApp(mglw.WindowConfig):
             elif now >= self._topup_checked:
                 self._topup_checked = now + 3.0
                 self._refresh_balance()
+        if CLI.get("close_test"):
+            if self.frames == 5:
+                self.screens.open(ui.topup_screen(self))
+                self.state = "topup"
+            elif self.frames == 9:
+                print("CLOSE before state", self.state, "playing", self.playing)
+                self._on_press(self.wnd.keys.ESCAPE)
+                print("CLOSE after state", self.state, "playing", self.playing,
+                      "screen", self.screens.is_open())
         if CLI.get("bus_test"):
             if self.frames == 5:
                 self._bus_ride(1)

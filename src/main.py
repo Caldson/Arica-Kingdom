@@ -61,6 +61,7 @@ def main():
     parser.add_argument("--fake-library", default="")
     parser.add_argument("--ride-test", action="store_true")
     parser.add_argument("--bus-test", action="store_true")
+    parser.add_argument("--close-test", action="store_true")
     args = parser.parse_args()
 
     app.CLI["preset"] = args.preset
@@ -110,6 +111,7 @@ def main():
     app.CLI["fake_library"] = args.fake_library
     app.CLI["ride_test"] = args.ride_test
     app.CLI["bus_test"] = args.bus_test
+    app.CLI["close_test"] = args.close_test
     print(f"{config.GAME_NAME} {config.GAME_VERSION}")
     app.run()
 

@@ -235,7 +235,7 @@ def move_player(player: Player, dt, forward, strafe, sprint, jump, colliders):
         speed *= 1.9
     move = np.zeros(3, F32)
     fwd = np.array([math.sin(player.cam_yaw), 0, math.cos(player.cam_yaw)], F32)
-    right = np.array([math.cos(player.cam_yaw), 0, -math.sin(player.cam_yaw)], F32)
+    right = np.array([-math.cos(player.cam_yaw), 0, math.sin(player.cam_yaw)], F32)
     move += fwd * forward + right * strafe
     moving = np.linalg.norm(move) > 0.01
     if moving:
