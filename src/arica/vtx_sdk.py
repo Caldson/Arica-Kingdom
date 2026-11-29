@@ -101,6 +101,16 @@ class VTX:
             "description": description, "name": name, "password": password,
         })
 
+    def xos_files(self):
+        return self._request("/api/xos/files", "GET")
+
+    def xos_file(self, file_id):
+        return self._request("/api/xos/files/" + str(file_id), "GET")
+
+    def xos_save_file(self, path, content, mime="application/json"):
+        return self._request("/api/xos/files", "POST",
+                             {"path": path, "content": content, "type": mime})
+
     def pay(self, amount: str, party: str, description: str = "", name: str = "", password: str = "") -> dict:
         return self.trade("payment", amount, party, description, name, password)
 
