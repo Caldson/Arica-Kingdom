@@ -1830,6 +1830,23 @@ class GameApp(mglw.WindowConfig):
         self.toast = f"已选：{poi.name}（地图坐标 {poi.x:.0f}, {poi.z:.0f}）"
         self.toast_timer = 3.0
 
+    @staticmethod
+    def _safe_arrival(x, z, colliders, radius=0.4):
+        def free(px, pz):
+            for (cx, cz, cw, cd, ch) in colliders:
+                if abs(px - cx) < cw * 0.5 + radius and abs(pz - cz) < cd * 0.5 + radius:
+                    return False
+            return True
+        if free(x, z):
+            return x, z
+        for ring in range(3, 46, 2):
+            for k in range(16):
+                ang = k * math.pi / 8.0
+                px, pz = x + math.cos(ang) * ring, z + math.sin(ang) * ring
+                if free(px, pz):
+                    return px, pz
+        return x, z
+
     def _start_taxi(self, poi):
         p = self.player
         dest = (W.W(poi.x), W.W(poi.z))
@@ -2064,6 +2081,8 @@ class GameApp(mglw.WindowConfig):
             p.pos[1] = 0.0
             p.cam_yaw = math.atan2(ride["to"][0] - p.pos[0], ride["to"][1] - p.pos[2])
             if ride["left"] <= 0:
+                _sx, _sz = self._safe_arrival(p.pos[0], p.pos[2], colliders)
+                p.pos[0], p.pos[2] = _sx, _sz
                 self.toast = f"已到达 {ride['name']}"
                 self.toast_timer = 2.4
                 self.taxi_ride = None
@@ -2079,7 +2098,8 @@ class GameApp(mglw.WindowConfig):
                     p.pos[2] = _from[1] + (_br["pos"][1] - _from[1]) * _t
                     p.cam_yaw = math.atan2(_br["pos"][0] - p.pos[0], _br["pos"][1] - p.pos[2])
                 if _br["left"] <= 0:
-                    p.pos = np.array([_br["pos"][0], 0.0, _br["pos"][1]], F32)
+                    _sx, _sz = self._safe_arrival(_br["pos"][0], _br["pos"][1], colliders)
+                    p.pos = np.array([_sx, 0.0, _sz], F32)
                     p.vel[:] = 0
                     self.toast = f"已到达 {_br['name']}"
                     self.toast_timer = 2.6
