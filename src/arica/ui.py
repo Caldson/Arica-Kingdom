@@ -133,6 +133,7 @@ def pause_screen(app):
         {"label": "继续游戏", "action": "resume"},
         {"label": f"画质：{config.QUALITY[app.preset]['label']}", "sub": "F2 快速切换", "action": "quality"},
         {"label": "DLC 商店", "action": "dlc"},
+        {"label": "设置", "action": "settings"},
         {"label": "充值", "sub": "$1 = 0.05 VTX · 打开 Vitual XRing 充值", "action": "topup"},
         {"label": "帮助与操作", "action": "help"},
         {"label": "保存游戏", "action": "save"},
@@ -232,6 +233,7 @@ def vehicle_screen(app):
         ("自行车 · 2 m/s", 2.0, 20.0),
         ("电动车 · 5 m/s", 5.0, 50.0),
         ("电动车 · 10 m/s", 10.0, 100.0),
+        ("雨琦车 · 60 km/h", 16.67, 50.0),
     ):
         items.append({"label": name, "sub": f"速度 {speed:.0f} m/s · 购买后按 V 骑行",
                       "price": f"${price:.2f}", "action": "buy_vehicle",
@@ -255,6 +257,54 @@ def topup_screen(app):
         bal_text = "检测中…" if bal is None else f"{bal:.2f} VTX"
     return Screen("topup", "充值 · Vitual XRing", items, footer="↑↓ 选择   Enter 打开充值页   Esc 离开",
                   detail=f"当前余额：{bal_text} · 1 美元 = 0.05 VTX\n选择档位后会打开充值页，支付完成后游戏内会自动检测到账。")
+
+
+def cities_screen(app):
+    from . import cities as C
+    items = []
+    for key, city in C.CITIES.items():
+        items.append({"label": city["name"],
+                      "sub": f"{len(city['districts'])} 个区 · 点击选择",
+                      "action": "travel_city", "city": key})
+    items.append({"label": "关闭", "action": "close"})
+    return Screen("cities", "城际交通 · 选择城市", items,
+                  footer="↑↓ 选择   Enter 进入   Esc 关闭",
+                  detail="伊吾市 ↔ 于科尔斯市 / 亚马市 / 四奇市 / 德克萨斯市 / 库尔多阿瑞萨国际交流市")
+
+
+def districts_screen(app, city_key):
+    from . import cities as C
+    city = C.CITIES[city_key]
+    items = []
+    for name, area, dlc in city["districts"]:
+        if dlc == "coming":
+            sub = f"{area} km² · 即将推出"
+        elif dlc:
+            sub = f"{area} km² · DLC"
+        else:
+            sub = f"{area} km²"
+        items.append({"label": name, "sub": sub, "action": "travel_district",
+                      "city": city_key, "district": name, "area": area, "dlc": dlc})
+    items.append({"label": "返回", "action": "travel_back"})
+    return Screen("districts", f"{city['name']} · 选择区域", items,
+                  footer="↑↓ 选择   Enter 前往   Esc 返回")
+
+
+def settings_screen(app):
+    caps = [30, 45, 60, 75, 100, 125, 150, 175, 200]
+    dists = [50, 75, 100, 125, 150, 175, 200]
+    items = [
+        {"label": f"渲染距离：{int(app.preset_radius)} m", "sub": "50–200 m", "action": "set_distance"},
+        {"label": f"FPS 上限：{app.fps_cap}",
+         "sub": "30 低配 / 60 中配 / 150 顶配 / 200", "action": "set_fpscap"},
+        {"label": f"全屏：{'是' if app.fullscreen else '否'}", "action": "toggle_fullscreen"},
+        {"label": f"画面：{app.preset}", "sub": "低配 / 中配 / 顶配", "action": "cycle_quality"},
+        {"label": f"字体大小：{getattr(app,'font_size_label','默认')}", "action": "cycle_font"},
+        {"label": f"GUI 大小：{getattr(app,'gui_scale_label','100%')}", "action": "cycle_gui"},
+        {"label": "关闭", "action": "close"},
+    ]
+    return Screen("settings", "设置", items, footer="↑↓ 选择   Enter 切换   Esc 关闭",
+                  detail="高级项：FPS 上限、渲染距离；改动立即生效")
 
 
 def taxi_screen(app):
@@ -292,6 +342,7 @@ def phone_screen(app):
         {"label": "电话", "sub": "拨打常用号码", "action": "phone_call"},
         {"label": "找职业", "sub": "查看可做的兼职", "action": "phone_jobs"},
         {"label": "打车", "sub": "搜索/选择目的地，第一人称乘车", "action": "phone_taxi"},
+        {"label": "城际交通", "sub": "前往其他城市/区域", "action": "phone_cities"},
         {"label": "APRICTRA度假岛", "sub": "门票 / 酒店 / 岛屿信息", "action": "phone_resort"},
         {"label": "外卖", "sub": "点外卖（需要有房）", "action": "phone_food"},
         {"label": "接外卖单", "sub": "配送 2 分钟，完成得 $6.00", "action": "phone_delivery"},

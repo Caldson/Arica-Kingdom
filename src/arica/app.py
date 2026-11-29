@@ -103,6 +103,11 @@ class GameApp(mglw.WindowConfig):
         self.house_owned = False
         self.house_name = ""
         self.vehicle_battery = 100.0
+        self.preset_radius = 200.0
+        self.fullscreen = False
+        self.font_size_label = "默认"
+        self.gui_scale_label = "100%"
+        self.checkpoint_pass = False
         self._probe_d = 0.0
         self._probe_t = 0.0
         self._probe_ms = 0.0
@@ -758,6 +763,10 @@ class GameApp(mglw.WindowConfig):
                 self._sync_store_purchases()
                 self.screens.open(ui.dlc_screen(self))
                 self.state = "dlc"
+        elif key == K.F7 and self.state in ("play", "pause"):
+            self._city_screen()
+        elif key == K.F12 and self.state in ("play", "pause"):
+            self._texas_code()
         elif key == K.F5:
             self._write_save()
         elif key == K.ENTER:
@@ -1161,6 +1170,51 @@ class GameApp(mglw.WindowConfig):
         elif action == "phone_jobs":
             self.screens.open(ui.job_screen(self, W.POI_BY_NAME.get("超市宣传员招募处·中央")))
             self.state = "job"
+        elif action == "settings":
+            self.screens.open(ui.settings_screen(self))
+            self.state = "settings"
+        elif action == "set_distance":
+            _d = [50, 75, 100, 125, 150, 175, 200]
+            _i = (_d.index(int(self.preset_radius)) + 1) % len(_d) if int(self.preset_radius) in _d else 0
+            self.preset_radius = float(_d[_i])
+            config.QUALITY[self.preset]["radius"] = float(_d[_i])
+            self.apply_preset(self.preset)
+            self.screens.open(ui.settings_screen(self))
+        elif action == "set_fpscap":
+            _c = [30, 45, 60, 75, 100, 125, 150, 175, 200]
+            _i = (_c.index(self.fps_cap) + 1) % len(_c) if self.fps_cap in _c else 0
+            self.fps_cap = _c[_i]
+            self.screens.open(ui.settings_screen(self))
+        elif action == "toggle_fullscreen":
+            self.fullscreen = not self.fullscreen
+            try:
+                self.wnd.fullscreen = self.fullscreen
+            except Exception:
+                pass
+            self.screens.open(ui.settings_screen(self))
+        elif action == "cycle_quality":
+            _order = ["low", "medium", "high"]
+            _nxt = _order[(_order.index(self.preset) + 1) % 3]
+            self.apply_preset(_nxt)
+            self.preset_radius = config.QUALITY[_nxt]["radius"]
+            self.screens.open(ui.settings_screen(self))
+        elif action == "cycle_font":
+            _f = ["微", "小", "默认", "大", "巨"]
+            self.font_size_label = _f[(_f.index(self.font_size_label) + 1) % len(_f)]
+            self.screens.open(ui.settings_screen(self))
+        elif action == "cycle_gui":
+            _g = ["100%", "125%", "150%", "175%", "225%", "250%"]
+            self.gui_scale_label = _g[(_g.index(self.gui_scale_label) + 1) % len(_g)]
+            self.screens.open(ui.settings_screen(self))
+        elif action == "phone_cities" or action == "travel_cities":
+            self._city_screen()
+        elif action == "travel_city":
+            self.screens.open(ui.districts_screen(self, item["city"]))
+            self.state = "districts"
+        elif action == "travel_back":
+            self._city_screen()
+        elif action == "travel_district":
+            self._travel_district(item["city"], item["district"], item["area"], item["dlc"])
         elif action == "phone_taxi":
             self.screens.open(ui.taxi_screen(self))
             self.state = "taxi"
@@ -1351,6 +1405,55 @@ class GameApp(mglw.WindowConfig):
         self.toast = f"已上车 · 前往 {name}（约 {int(secs)} 秒）"
         self.toast_timer = 3.0
         self._write_save(silent=True)
+
+    def _texas_code(self):
+        try:
+            import tkinter as tk
+            from tkinter import simpledialog
+            root = tk.Tk(); root.withdraw()
+            code = simpledialog.askstring("兑换码", "输入德克萨斯市兑换码：", parent=root)
+            root.destroy()
+        except Exception:
+            code = None
+        if code and code.strip().upper() == "CHARGOCCTVOBE":
+            self.owned_dlc.add("arica-kingdom-dlc-texas")
+            self._write_save(silent=True)
+            self.toast = "兑换成功：德克萨斯市已解锁"
+        else:
+            self.toast = "兑换码无效"
+        self.toast_timer = 3.0
+
+    def _travel_district(self, city_key, name, area, dlc):
+        from . import cities as C
+        city = C.CITIES[city_key]
+        if dlc == "coming":
+            self.toast = f"{city['name']}·{name} 即将推出"
+            self.toast_timer = 2.6
+            return
+        if dlc and dlc not in self.owned_dlc and not self.grant_all:
+            self.toast = f"{name} 是 DLC 区域 · 请先购买"
+            self.toast_timer = 3.0
+            self.screens.open(ui.dlc_screen(self))
+            self.state = "dlc"
+            return
+        rural = area < 120 and ("拉尔斯特" in name or area < 80)
+        self.checkpoint_pass = False
+        self._save_return()
+        self.screens.close()
+        self._enter_room(interiors.build_district(self.gfx, f"{city_key}:{name}",
+                         f"{city['name']}·{name}", area, rural),
+                         f"{city['name']} · {name} · {area} km²")
+        self.state = "play"
+        self.toast = f"已到达 {city['name']}·{name}（{area} km²）"
+        self.toast_timer = 3.4
+
+    def _city_screen(self):
+        if not self.checkpoint_pass and not self.grant_all:
+            self.toast = "请先到公安检查站缴纳 $1 通行费"
+            self.toast_timer = 3.0
+            return
+        self.screens.open(ui.cities_screen(self))
+        self.state = "cities"
 
     def _enter_district(self, poi):
         key = poi.data.get("district", "")
@@ -2186,6 +2289,8 @@ class GameApp(mglw.WindowConfig):
             "recycle": "[E] %s · 出售空瓶子" % best.name,
             "vehicle": "[E] %s · 购车" % best.name,
             "vehicle_charge": "[E] %s · 充电 $5" % best.name,
+            "checkpoint": "[E] %s · 缴纳 $1 通行费" % best.name,
+            "4s": "[E] %s · 购车" % best.name,
             "bus_stop": "[E] %s · 公交乘车" % best.name,
             "district_gate": "[E] %s" % best.name,
             "resort_dock": "[E] %s · 登岛" % best.name,
@@ -2262,6 +2367,21 @@ class GameApp(mglw.WindowConfig):
             self.screens.open(ui.recycle_screen(self))
             self.state = "recycle"
         elif kind == "vehicle":
+            self.screens.open(ui.vehicle_screen(self))
+            self.state = "vehicle"
+        elif kind == "checkpoint":
+            if self.checkpoint_pass:
+                self.toast = "通行费已缴 · 可以前往其他城市（F7）"
+            elif self.player.money >= 1.0:
+                self.player.money -= 1.0
+                self.money = self.player.money
+                self.checkpoint_pass = True
+                self._write_save(silent=True)
+                self.toast = "已缴纳 $1 通行费 · 按 F7 前往其他城市"
+            else:
+                self.toast = "钱不够（通行费 $1）"
+            self.toast_timer = 3.0
+        elif kind == "4s":
             self.screens.open(ui.vehicle_screen(self))
             self.state = "vehicle"
         elif kind == "vehicle_charge":
@@ -2735,10 +2855,14 @@ class GameApp(mglw.WindowConfig):
             if not CLI["no_city"]:
                 self.city.draw(g, self.camera, self.visible_chunks, self.visible_landmarks)
                 _veh = None
-                if self.taxi_ride is not None:
+                if self.bus_ride is not None:
+                    _veh = (self.player.pos, self.player.cam_yaw, "bus")
+                elif self.taxi_ride is not None:
                     _veh = (self.player.pos, self.player.cam_yaw, "taxi")
                 elif self.vehicle and self.riding and self.mode == "city":
-                    _veh = (self.player.pos, self.player.yaw, "电动车" in self.vehicle.get("name", ""))
+                    _nm = self.vehicle.get("name", "")
+                    _veh = (self.player.pos, self.player.yaw,
+                            "car" if "雨琦" in _nm else ("电动车" in _nm))
                 self.traffic.draw(self.camera, g.night, _veh)
                 self.bottles.draw(self.camera, self.player.pos, g.night)
                 if self.preset == "high":

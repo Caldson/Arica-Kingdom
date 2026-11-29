@@ -487,6 +487,27 @@ def build_resort_dock(b: Builder, poi):
         b.cone_i(x + 200 + i * 13.0, 0.0, z + (i % 3 - 1) * 20.0, 4.0, 3.0, 4.0, (0.25, 0.6, 0.3))
 
 
+def build_4s(b: Builder, poi):
+    x, z = W.W(poi.x), W.W(poi.z)
+    b.road_i(x, 0.12, z, 30.0, 20.0, 0, 2, 2, 3.0)
+    b.building(x, z + 6, 22.0, 7.0, 12.0, 0.0, (0.82, 0.85, 0.90), 0.8, seed=41.0)
+    b.box_i(x, 7.0, z + 6, 23.0, 1.0, 13.0, (0.30, 0.55, 0.90), emissive=0.5)
+    for i in range(3):
+        b.box_i(x - 8 + i * 8, 0.6, z - 4, 3.4, 1.4, 7.0, (0.90, 0.90, 0.94))
+        b.box_i(x - 8 + i * 8, 1.4, z - 4, 2.6, 1.2, 4.0, (0.25, 0.35, 0.50))
+    b.box_i(x, 5.2, z - 2, 6.0, 1.2, 0.2, (0.20, 0.85, 0.50), emissive=0.8)
+
+
+def build_checkpoint(b: Builder, poi):
+    x, z = W.W(poi.x), W.W(poi.z)
+    b.box_i(x - 12, 0.0, z, 2.0, 3.0, 7.0, (0.90, 0.90, 0.92))
+    b.box_i(x + 12, 0.0, z, 2.0, 3.0, 7.0, (0.90, 0.90, 0.92))
+    b.box_i(x, 3.0, z, 26.0, 0.6, 8.0, (0.20, 0.45, 0.85))
+    b.box_i(x, 3.7, z, 12.0, 1.1, 0.15, (0.95, 0.25, 0.25), emissive=0.8)
+    for sx in (-7, 0, 7):
+        b.box_i(x + sx, 0.0, z + 4.0, 0.18, 1.0, 0.18, (0.85, 0.80, 0.30))
+
+
 def build_charger(b: Builder, poi):
     x, z = W.W(poi.x), W.W(poi.z)
     b.box_i(x, 0.0, z, 8.0, 0.2, 5.0, (0.35, 0.36, 0.40))
@@ -595,6 +616,8 @@ LANDMARK_BUILDERS = {
     "vehicle": build_vehicle_shop,
     "bus_stop": build_bus_stop,
     "vehicle_charge": build_charger,
+    "4s": build_4s,
+    "checkpoint": build_checkpoint,
     "resort_dock": build_resort_dock,
     "park": build_park,
     "compound": build_compound,

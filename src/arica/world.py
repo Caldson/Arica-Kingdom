@@ -466,6 +466,10 @@ def _pois() -> list:
                                 ("larst-upper", "拉尔斯特上旗入口", 0, 316),
                                 ("larst-lower", "拉尔斯特下旗入口", 0, -316)):
         out.append(POI("district_gate", _nm, _gx, _gz, 10, 8, 0, {"district": _key}))
+    out.append(POI("checkpoint", "公安检查站·东", 296, 0, 12, 8, 0, {}))
+    out.append(POI("checkpoint", "公安检查站·北", 0, 296, 12, 8, 0, {}))
+    for _i, (_x4, _z4) in enumerate(((120, -80), (-120, 60), (60, 160), (-60, -160))):
+        out.append(POI("4s", f"4S店·{'ABCD'[_i]}", _x4, _z4, 14, 10, 0, {}))
     # resort island dock (visible before buying the DLC)
     out.append(POI("resort_dock", "APRICTRA 度假岛码头", 300, 60, 14, 10, 0, {}))
     # 38 vehicle shops + charging stations across the city

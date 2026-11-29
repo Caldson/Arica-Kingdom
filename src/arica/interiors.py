@@ -415,13 +415,17 @@ class DistrictInterior(Interior):
         self.room(side, side, 60.0, floor_col=(0.50, 0.56, 0.40) if self.rural else (0.44, 0.44, 0.46),
                   wall_col=(0.55, 0.62, 0.45) if self.rural else (0.75, 0.75, 0.78),
                   accent=(0.30, 0.55, 0.30))
+        _n = max(24, min(120, int(self.area * 0.45)))
+        _cols = max(6, min(14, int(math.sqrt(self.area) / 2.2)))
+        self.farm_count = _n
+        self.block_count = 0
         if self.rural:
-            for i in range(70):
-                fx = -h + 60 + (i % 8) * (side / 8.5)
-                fz = -h + 60 + (i // 8) * (side / 5.5)
+            for i in range(_n):
+                fx = -h + 60 + (i % _cols) * (side / (_cols + 0.8))
+                fz = -h + 60 + (i // _cols) * (side / (max(4, _n // _cols) + 0.8))
                 b.box_i(fx, 0.05, fz, side / 11, 0.12, side / 9,
                         (0.62, 0.52, 0.30) if i % 2 else (0.42, 0.58, 0.30))
-            for i in range(24):
+            for i in range(max(8, _n // 4)):
                 fx = -h + 80 + (i % 4) * (side / 4.5)
                 fz = -h + 120 + (i // 4) * (side / 4.5)
                 b.box_i(fx, 0.0, fz, 20.0, 8.0, 14.0, (0.86, 0.80, 0.68))
@@ -429,12 +433,14 @@ class DistrictInterior(Interior):
             for i in range(6):
                 b.box_i(-h + 80 + i * (side / 6.5), 0.0, -h + 40, 12.0, 6.0, 10.0, (0.70, 0.66, 0.58))
         else:
-            for gx in range(13):
-                for gz in range(13):
+            _g = max(7, min(18, int(math.sqrt(self.area) * 1.25)))
+            for gx in range(_g):
+                for gz in range(_g):
                     bx = -h + 90 + gx * (side / 10.0)
                     bz = -h + 90 + gz * (side / 10.0)
                     if abs(bx) < 90 and abs(bz) < 90:
                         continue
+                    self.block_count += 1
                     hh = 12.0 + ((gx * 7 + gz * 5) % 9) * 4.0
                     b.building(bx, bz, 26.0, hh, 20.0, 0.0,
                                (0.80, 0.78, 0.72) if gx % 2 else (0.70, 0.76, 0.84), 0.5,
