@@ -3182,6 +3182,25 @@ class GameApp(mglw.WindowConfig):
                 col = colors.get(poi.kind, (0.8, 0.8, 0.85))
                 d = 3.4 if poi.kind in ("recycle", "vehicle", "metro_entrance") else 2.0
                 ui.rect(sx - d * 0.5, sy - d * 0.5, d, d, (*col, 1.0), d * 0.5)
+            if detail and half < 500.0:
+                _named = ("shop", "recycle", "vehicle", "vehicle_charge", "metro_entrance",
+                          "plaza", "school", "university", "bus_stop")
+                _labels = []
+                for poi in W.POIS:
+                    if poi.kind not in _named:
+                        continue
+                    sx0, sy0 = ts(W.W(poi.x), W.W(poi.z))
+                    if not (rect[0] + 6 <= sx0 <= rect[2] - 6 and rect[1] + 6 <= sy0 <= rect[3] - 6):
+                        continue
+                    _labels.append((sx0, sy0, poi.name))
+                _labels.sort(key=lambda q: (q[0] - ox - s * 0.5) ** 2 + (q[1] - oy - s * 0.5) ** 2)
+                _grid = set()
+                for sx0, sy0, nm in _labels[:120]:
+                    gx, gy = int(sx0 // 34), int(sy0 // 14)
+                    if (gx, gy) in _grid:
+                        continue
+                    _grid.add((gx, gy))
+                    ui.text(nm, sx0 + 5, sy0 - 4, 8, (0.85, 0.90, 1.0, 0.85), shadow=False)
             px_, pz_ = self.player.pos[0], self.player.pos[2]
             sx, sy = ts(px_, pz_)
             ui.rect(sx - 6, sy - 6, 12, 12, (1.0, 1.0, 1.0, 0.9), 6)
@@ -3195,7 +3214,7 @@ class GameApp(mglw.WindowConfig):
         ui.text("1 km", mx + 14 + bar + 8, my + size - 32, 10, (0.85, 0.9, 1.0, 0.9), shadow=False)
         ui.text("滚轮缩放 · 拖动平移", mx + size - 14, my + size - 32, 10,
                 (0.7, 0.78, 0.9, 0.95), align="right", shadow=False)
-        lx, ly = 648, 500
+        lx, ly = w - 300, max(360, h - 220)
         ui.text("图例", lx, ly, 12, (0.8, 0.88, 1.0, 1.0), bold=True, shadow=False)
         legend = [
             ((1.0, 0.84, 0.32), "商店 / 餐饮"),
