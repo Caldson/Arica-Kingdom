@@ -3165,6 +3165,8 @@ class GameApp(mglw.WindowConfig):
         chars.draw(self.camera)
 
     def draw_player(self, dt):
+        if CLI.get("hide_player"):
+            return
         p = self.player
         self.npcs.chars.begin()
         self.npcs.chars.add_character(p.pos[0], p.pos[1], p.pos[2], p.yaw, p.phase, p.moving,
@@ -3191,6 +3193,8 @@ class GameApp(mglw.WindowConfig):
                 bold=True, align="center", shadow=False)
 
     def draw_hud(self, frametime):
+        if CLI.get("hide_hud"):
+            return
         ui = self.ui
         w, h = ui.w, ui.h
         ui.begin()
